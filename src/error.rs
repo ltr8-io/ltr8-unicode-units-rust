@@ -7,7 +7,8 @@ use core::fmt;
 ///
 /// The names are those of the project's other ports, and [`Display`](fmt::Display) writes them.
 ///
-/// The enum may gain a reason, so a `match` on it names a wildcard:
+/// A minor version may add a reason; a caller that matches every reason keeps a default arm. A
+/// `match` on it names a wildcard:
 ///
 /// ```compile_fail,E0004
 /// use ltr8_unicode_units::Utf8Reason;

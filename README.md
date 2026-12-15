@@ -66,7 +66,8 @@ own expression. The suite holds that expression as it holds the library's.
 | The first lone surrogate of a text | none: a `str` holds none |
 
 `Utf8Reason` is `InvalidStart`, `InvalidContinuation` and `Truncated`, and is
-`#[non_exhaustive]`, as the refusal's fields are private. An index inside a character answers the
+`#[non_exhaustive]`, as the refusal's fields are private. A minor version may add a reason; a caller
+that matches every reason keeps a default arm. An index inside a character answers the
 start of the character it falls in. A refusal holds nothing of the octets, so its message and its
 `Debug` are safe to log.
 
