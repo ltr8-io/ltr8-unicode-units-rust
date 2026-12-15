@@ -1,10 +1,10 @@
-# ltr8-unicode-text-rust
+# ltr8-unicode-units-rust
 
-Unicode text for Rust.
+Text measured and judged in Unicode's units, for Rust.
 
-It is the Rust port of the ltr8-unicode-text project, one library in several languages, whose hub is
-[ltr8-io/ltr8-unicode-text](https://github.com/ltr8-io/ltr8-unicode-text). The documentation of the
-ltr8 libraries is published at https://ltr8.io.
+It is the Rust port of the ltr8-unicode-units project, one library in several languages, whose hub
+is [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The documentation of
+the ltr8 libraries is published at https://ltr8.io.
 
 The project is being set up: its standards and its scope are not yet decided. The library is not
 written yet, and nothing is released.
