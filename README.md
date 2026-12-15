@@ -1,7 +1,7 @@
 # ltr8-unicode-units-rust
 
 Text counted and judged in Unicode's units, for Rust: code points, UTF-8 octets and UTF-16 units.
-It also quotes text that was refused, for a message, with one frozen set of escapes.
+It also quotes text, for a caller's message, with one frozen set of escapes.
 
 It is the Rust port of the ltr8-unicode-units project, one library in several languages, whose hub
 is [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The documentation of
@@ -9,11 +9,22 @@ the ltr8 libraries is published at https://ltr8.io.
 
 The library holds no Unicode data that changes between versions, so it answers alike on every Rust
 and moves to no new version of Unicode. It is `no_std`, with `alloc` for the one `String` of a
-quotation, has no dependency, and holds no `unsafe`. Nothing is released yet.
+quotation, has no dependency, and holds no `unsafe`.
 
 ## Requirements
 
-Rust 1.85 or later, edition 2024. Nothing is released, so there is no install line yet.
+Rust 1.85 or later, edition 2024.
+
+```sh
+cargo add ltr8-unicode-units
+```
+
+Or in `Cargo.toml`:
+
+```toml
+[dependencies]
+ltr8-unicode-units = "1.0"
+```
 
 ## A first look
 

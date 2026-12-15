@@ -1,11 +1,9 @@
 [package]
 name = "ltr8-unicode-units"
-# No version is agreed, and nothing is published. The owner sets both.
-version = "0.0.0"
-publish = false
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Unicode's units for Rust: count and judge text in code points, UTF-8 octets and UTF-16 units, and quote refused text for a message"
+description = "Unicode's units for Rust: count and judge text in code points, UTF-8 octets and UTF-16 units, and quote text for a caller's message"
 license = "Apache-2.0"
 authors = ["David Ryan <oobles@users.noreply.github.com>"]
 repository = "https://github.com/ltr8-io/ltr8-unicode-units-rust"

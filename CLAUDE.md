@@ -1,7 +1,7 @@
 # ltr8-unicode-units — Unicode's units
 
 A Rust library that counts and judges text in code points, UTF-8 octets and UTF-16 units, and quotes
-text that was refused, for a message.
+text for a caller's message.
 
 `src/elements.rs` walks octets as maximal subparts, `src/count.rs` counts and bounds, `src/utf8.rs`
 decodes, `src/quote.rs` quotes, escapes and names, `src/index.rs` converts indexes,
@@ -32,8 +32,8 @@ Rules that are the project's:
 - **A change starts from an issue at the hub**, which a commit and a pull request name as
   `Refs ltr8-io/ltr8-unicode-units#N` and never close. No pull request is taken from outside the
   project (`CONTRIBUTING.md`).
-- **The version is the project's**, the same in every port. `Cargo.toml` holds `0.0.0` and
-  `publish = false` until the owner agrees one.
+- **The version is the project's**, the same in every port. `Cargo.toml` holds `1.0.0`, agreed by
+  the owner on 2026-12-15, and a later version is set only when the owner agrees it.
 - **No runtime dependency.** Every other ltr8 library comes to depend on this one.
 
 ## Build
@@ -95,8 +95,18 @@ the head commit: `gh run list --commit "$(git rev-parse HEAD)"`.
 ## Releasing
 
 A release waits for the owner's word, and publishing is the owner's own act. A published version is
-permanent: crates.io makes a version public at once and holds nothing for a review. The steps are
-not written yet; `docs/port-setup.md` of ltr8-io-standards lists what one needs.
+permanent: crates.io makes a version public at once and holds nothing for a review, and a yank
+stops new dependents and deletes nothing. So the owner approves before it is published:
+
+1. The change that sets the version (`release/1.0.0`) is merged, and CI is green for its merge
+   commit on `main`, matched by SHA. That commit is tagged `v1.0.0`.
+2. The owner reviews `cargo package --list`, which names the files of the archive, and the archive
+   itself in `target/package/`, which `cargo package --locked` writes.
+3. From the tagged merge commit, the owner runs `cargo publish --locked` by hand with a token of
+   their own. crates.io has no pending publisher, so the first version cannot be published by a
+   workflow, and nothing but publishing takes the name.
+4. Trusted publishing and `release.yml`, on a pushed tag `v*`, follow for the second version, as
+   `docs/port-setup.md` of ltr8-io-standards lists under Rust, Release.
 
 ## Conventions
 

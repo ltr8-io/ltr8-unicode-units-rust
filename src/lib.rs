@@ -1,13 +1,13 @@
 //! Counts and judges text in Unicode's units, code points, UTF-8 octets and UTF-16 units, and
-//! quotes text that was refused, for a message.
+//! quotes text for a caller's message.
 //!
 //! - [`code_point_length`] and [`utf16_length`] count UTF-8 octets in code points and UTF-16 units.
 //!   [`is_longer_than_code_points`] and [`is_shorter_than_code_points`] bound the code points of a
 //!   `str`, and their `_bytes` forms those of octets.
 //! - [`decode_utf8`] makes the text octets encode, or says why they are no UTF-8 by a
 //!   [`Utf8Error`], with its [`Utf8Reason`], index and maximal subpart.
-//! - [`quote`] and [`escape`] write a refused text for a message, by one frozen set of escapes, and
-//!   [`code_point_name`] writes a code point's name.
+//! - [`quote`] and [`escape`] write a text for a caller's message, by one frozen set of escapes,
+//!   and [`code_point_name`] writes a code point's name.
 //! - [`utf16_index`], [`code_point_index_of_utf16`], [`utf8_index`] and [`code_point_index`]
 //!   convert an index between the units.
 //!
