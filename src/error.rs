@@ -69,8 +69,7 @@ impl fmt::Display for Utf8Reason {
 ///
 /// It holds nothing of the octets, so its message, which states the reason, the index and, but
 /// for `INVALID_START`, whose subpart is always one octet, the length, and its `Debug` are safe to
-/// log. A caller who
-/// wants to show the octets calls [`quote`](crate::quote) on them.
+/// log. A caller who wants to show the octets calls [`quote`](crate::quote) on them.
 ///
 /// A program cannot make one, which a `compile_fail` doctest holds:
 ///

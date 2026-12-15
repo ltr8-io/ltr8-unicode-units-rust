@@ -95,3 +95,41 @@ fn an_error_is_an_error_without_a_source() {
     assert!(refused.source().is_none());
     assert!(utf8_index("", 1).unwrap_err().source().is_none());
 }
+
+/// A message states the length of the maximal subpart of `INVALID_CONTINUATION` and of `TRUNCATED`,
+/// at each length that a subpart has, and compares whole.
+#[test]
+fn a_refusal_states_the_length_of_its_subpart_for_each_length() {
+    let cases: [(&[u8], &str); 6] = [
+        // The sequence is not continued: one octet, two and three of it have been read.
+        (
+            &[0xED, 0xA0, 0x80],
+            "the octets are not UTF-8: INVALID_CONTINUATION at octet 0, a maximal subpart of length 1",
+        ),
+        (
+            &[0x61, 0xE2, 0x82, 0x41],
+            "the octets are not UTF-8: INVALID_CONTINUATION at octet 1, a maximal subpart of length 2",
+        ),
+        (
+            &[0x61, 0x62, 0xF0, 0x9F, 0x98, 0x41],
+            "the octets are not UTF-8: INVALID_CONTINUATION at octet 2, a maximal subpart of length 3",
+        ),
+        // The octets end inside a sequence.
+        (
+            &[0x61, 0x62, 0x63, 0xC3],
+            "the octets are not UTF-8: TRUNCATED at octet 3, a maximal subpart of length 1",
+        ),
+        (
+            &[0x61, 0xE2, 0x82],
+            "the octets are not UTF-8: TRUNCATED at octet 1, a maximal subpart of length 2",
+        ),
+        (
+            &[0xF0, 0x9F, 0x98],
+            "the octets are not UTF-8: TRUNCATED at octet 0, a maximal subpart of length 3",
+        ),
+    ];
+    for (octets, message) in cases {
+        let refused = decode_utf8(octets).unwrap_err();
+        assert_eq!(refused.to_string(), message, "{octets:02X?}");
+    }
+}

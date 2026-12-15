@@ -161,9 +161,12 @@ Each is easy to break silently; the test that holds it is named.
   (`an_index_conversion_reads_as_far_as_the_index_and_three_octets_more`).
 - **A count, a bound, an index and a decode allocate nothing, refused or not; a quotation, an
   escape and a name allocate once, at the size they keep, and an escape holds at most six octets for
-  each octet read** (`what_the_library_allocates_is_counted`, `tests/readme.rs`).
+  each octet read** (`what_the_library_allocates_is_counted`, `tests/readme.rs`). The counter is
+  the counting thread's own, so no thread of the harness is in a count
+  (`an_allocation_on_another_thread_is_not_counted`).
 - **A refusal says what it says and holds nothing of the text**: each message and each `Debug` is
   compared whole (`a_refusal_of_octets_says_what_and_where`,
+  `a_refusal_states_the_length_of_its_subpart_for_each_length`,
   `a_refusal_holds_nothing_of_the_text_whatever_it_is`,
   `a_value_out_of_range_says_so_and_holds_nothing`).
 - **`Utf8Reason` is `#[non_exhaustive]`, which a `compile_fail,E0004` doctest holds, and the
