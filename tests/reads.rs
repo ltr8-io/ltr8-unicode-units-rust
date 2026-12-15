@@ -15,7 +15,8 @@ mod second_reading;
 use std::process::Command;
 
 use ltr8_unicode_units::{
-    code_point_index, is_longer_than_code_points, is_shorter_than_code_points, quote, utf8_index,
+    code_point_index, code_point_index_of_utf16, decode_utf8, is_longer_than_code_points,
+    is_shorter_than_code_points, quote, utf8_index, utf16_index,
 };
 use second_reading::read;
 
@@ -101,11 +102,17 @@ fn in_a_child(test: &str, body: impl FnOnce()) {
         .env("UNITS_READS_CHILD", "1")
         .output()
         .unwrap();
+    let said = String::from_utf8_lossy(&status.stdout);
     assert!(
         status.status.success(),
-        "{test} read what it should not: {:?}\n{}",
+        "{test} read what it should not: {:?}\n{said}",
         status.status,
-        String::from_utf8_lossy(&status.stdout)
+    );
+    // A name that has drifted runs no test and exits well, so the child has to say that it ran
+    // this one, and passed.
+    assert!(
+        said.contains(&format!("test {test} ... ok")) && said.contains("1 passed; 0 failed"),
+        "{test} did not run in the child, or did not pass: {said}"
     );
 }
 
@@ -229,6 +236,87 @@ fn an_index_conversion_reads_as_far_as_the_index_and_three_octets_more() {
                     assert_eq!(code_point_index(guarded.octets(), at), Ok(index));
                 }
             }
+        },
+    );
+}
+
+/// The text of valid octets, which is a `&str` over memory that may not be read past its end.
+fn as_text(octets: &[u8]) -> &str {
+    // The octets are valid, and a `&str` is only read as far as a function needs.
+    unsafe { core::str::from_utf8_unchecked(octets) }
+}
+
+/// The units of a UTF-8 text that are valid: the first four of `UNITS`.
+const TEXT_UNITS: [&[u8]; 4] = [
+    b"a",
+    "\u{E9}".as_bytes(),
+    "\u{20AC}".as_bytes(),
+    "\u{1F600}".as_bytes(),
+];
+
+#[test]
+fn a_utf16_index_conversion_reads_as_far_as_the_index_and_three_octets_more() {
+    in_a_child(
+        "a_utf16_index_conversion_reads_as_far_as_the_index_and_three_octets_more",
+        || {
+            for unit in TEXT_UNITS {
+                let octets = repeated(unit, 600);
+                let units_each = as_text(&octets).chars().next().unwrap().len_utf16();
+                for index in [0usize, 1, 2, 7, 40, 300] {
+                    // The units of the first `index` code points lie in the octets up to
+                    // the end of the `index`th, and no more is read.
+                    let readable = (end_of(&octets, index) + SLACK).min(octets.len());
+                    let guarded = Guarded::new(&octets, readable);
+                    assert_eq!(
+                        utf16_index(as_text(guarded.octets()), index),
+                        Ok(index * units_each)
+                    );
+                    // The code point at a unit index reads the code point it falls in.
+                    let readable = (end_of(&octets, index + 1) + SLACK).min(octets.len());
+                    let guarded = Guarded::new(&octets, readable);
+                    assert_eq!(
+                        code_point_index_of_utf16(as_text(guarded.octets()), index * units_each),
+                        Ok(index)
+                    );
+                }
+            }
+        },
+    );
+}
+
+/// How far past a fault `core::str::from_utf8` may read: it tests octets a block at a time, and
+/// the block it is in when it finds the fault is read to its end.
+const BLOCK: usize = 2 * core::mem::size_of::<usize>();
+
+#[test]
+fn a_refusal_of_octets_stops_at_the_fault_and_the_octets_the_host_reads_with_it() {
+    in_a_child(
+        "a_refusal_of_octets_stops_at_the_fault_and_the_octets_the_host_reads_with_it",
+        || {
+            let faults: [&[u8]; 5] = [
+                &[0xFF],
+                &[0xE2, 0x82, 0x41],
+                &[0xC0, 0xAF],
+                &[0xF0, 0x9F, 0x98, 0x41],
+                &[0x80],
+            ];
+            let mut refusals = 0;
+            for unit in TEXT_UNITS {
+                for fault in faults {
+                    for times in [0usize, 1, 5, 100, 1000] {
+                        let mut octets = repeated(unit, times);
+                        let at = octets.len();
+                        octets.extend_from_slice(fault);
+                        octets.extend_from_slice(&repeated(unit, 3000));
+                        let readable = at + fault.len() + SLACK + BLOCK;
+                        let guarded = Guarded::new(&octets, readable);
+                        let refused = decode_utf8(guarded.octets()).unwrap_err();
+                        assert_eq!(refused.index(), at, "{unit:02X?} {fault:02X?} {times}");
+                        refusals += 1;
+                    }
+                }
+            }
+            assert_eq!(refusals, 100);
         },
     );
 }

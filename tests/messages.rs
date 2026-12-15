@@ -61,7 +61,17 @@ fn a_value_out_of_range_says_so_and_holds_nothing() {
     );
     assert_eq!(format!("{refused:?}"), "OutOfRange { _private: () }");
     assert_eq!(code_point_name(0x11_0000), Err(refused));
-    assert_eq!(code_point_name(u32::MAX), Err(refused));
+    for value in [
+        0x11_0001,
+        0x7FFF_FFFF,
+        0x8000_0000,
+        0x8000_0001,
+        0xFFFF_0000,
+        u32::MAX - 1,
+        u32::MAX,
+    ] {
+        assert_eq!(code_point_name(value), Err(refused), "{value:#X}");
+    }
     // A width and an alignment act on it as on a `String`.
     assert_eq!(format!("{refused:.7}"), "the ind");
 }

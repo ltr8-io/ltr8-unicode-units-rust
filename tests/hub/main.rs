@@ -113,6 +113,7 @@ fn the_port_answers_every_case() {
     let mut skipped: BTreeMap<&str, usize> = BTreeMap::new();
     let mut marked: BTreeMap<&str, usize> = BTreeMap::new();
     let mut ran = 0;
+    let mut octets_run = 0;
     let mut families: BTreeMap<&str, usize> = BTreeMap::new();
     let mut ran_by_format: BTreeMap<&str, usize> = BTreeMap::new();
     for case in &suite.cases {
@@ -133,6 +134,9 @@ fn the_port_answers_every_case() {
             continue;
         }
         ran += 1;
+        if matches!(case.asked, Asked::Octets(_)) {
+            octets_run += 1;
+        }
         *ran_by_format.entry(case.format.as_str()).or_default() += 1;
         if let Err(what) = judge(case) {
             failures.push(format!("{}: {what}", case.id));
@@ -167,7 +171,40 @@ fn the_port_answers_every_case() {
             "the README's {name}"
         );
     }
-    assert_eq!(marked["octets"], 4539, "the cases of octets are run");
+    // The cases of octets: 4,539 are marked, and 4,511 run, since 28 of them carry a negative
+    // option and are skipped (10 and 10 in `choice-negative-limit`, 4 and 4 in
+    // `out-of-range-indexes`).
+    assert_eq!(
+        marked["octets"], 4539,
+        "the cases of octets that are marked"
+    );
+    assert_eq!(octets_run, 4511, "the cases of octets that run");
+    // The README's sentence is built from the figures this reader computed.
+    let thousands = |n: usize| {
+        let digits = n.to_string();
+        let mut out = String::new();
+        for (i, c) in digits.chars().enumerate() {
+            if i > 0 && (digits.len() - i) % 3 == 0 {
+                out.push(',');
+            }
+            out.push(c);
+        }
+        out
+    };
+    let sentence = format!(
+        "{} of {} are skipped, each once, and {} run. Of the {} cases of octets, {}\n\
+         carry a negative option and are skipped, so {} of them run. All {} pass.",
+        thousands(skips),
+        thousands(suite.cases.len()),
+        thousands(ran),
+        thousands(marked["octets"]),
+        marked["octets"] - octets_run,
+        thousands(octets_run),
+        thousands(ran),
+    );
+    let readme = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/README.md"))
+        .expect("the README");
+    assert!(readme.contains(&sentence), "the README states: {sentence}");
     // Each declaration marks cases, and each skip is marked: the skips of every declaration, taken
     // by the cases that it marks alone or first, sum to those that are marked by any.
     for (name, count) in DECLARED {

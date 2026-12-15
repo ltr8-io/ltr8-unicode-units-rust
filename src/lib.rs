@@ -18,8 +18,8 @@
 //!
 //! Where the host answers exactly, the library exports nothing: a count of a `str`'s code points
 //! is `text.chars().count()`, its octets `text.len()`, whether octets are UTF-8
-//! `core::str::from_utf8(octets).is_ok()`, and the UTF-16 steps of a loop over code points are
-//! `char::decode_utf16`.
+//! `core::str::from_utf8(octets).is_ok()`. The four steps over UTF-16 indexes have no host form
+//! here, and the port declares `utf16_steps`.
 //!
 //! ```
 //! use ltr8_unicode_units::{code_point_length, decode_utf8, quote};

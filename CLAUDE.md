@@ -25,7 +25,8 @@ Rules that are the project's:
 - **No port is the reference.** The Unicode Standard is. Where two ports differ is settled by
   reading section 3.9 and Table 3-7, and never by what another port answers.
 - **Where the host answers exactly, the port exports nothing**: `str::chars().count()`,
-  `str::len()`, `core::str::from_utf8` and `char::decode_utf16` are the surface's rows.
+  `str::len()` and `core::str::from_utf8` are the surface's rows. The four steps over UTF-16
+  indexes have none, and the port declares `utf16_steps`.
 - **A refusal is typed and holds nothing of the text**, a reason, an index and the length of a
   maximal subpart. A quotation, when asked for, is the library's own.
 - **A change starts from an issue at the hub**, which a commit and a pull request name as
@@ -63,7 +64,8 @@ the reader fails and names each one.
 
 `[profile.test]` is optimized, since the tests go through every short sequence of octets. Overflow
 checks stay on. **Time is measured, and no test holds a clock**: `cargo run --release --example
-dearest` tries each shape of input and asserts its caps. Run it again before the README's figures
+dearest` tries each shape of input, divides by the octets a call reads, and fails where a shape is
+dearer than twice the README's figure. Run it again before the README's figures
 change.
 
 `Cargo.lock` is committed, so that a dependency's new version breaks no build here.
@@ -121,10 +123,12 @@ not written yet; `docs/port-setup.md` of ltr8-io-standards lists what one needs.
 Each is easy to break silently; the test that holds it is named.
 
 - **Every case of the hub's suite runs and passes, but the 3,136 that the port declares it lacks**
-  (`lone_surrogates`, `utf16_steps`, `first_lone_surrogate`, `negative_options`). The 4,539 of
-  `octets` run. The counts are asserted by family, by capability and in all, and so is the README's
-  table of capabilities (`the_port_answers_every_case`, `tests/readme.rs`). An option the reader
-  does not know fails (`a_case_of_an_option_not_known_fails`), a wrong answer of each kind is found
+  (`lone_surrogates`, `utf16_steps`, `first_lone_surrogate`, `negative_options`). Of the 4,539
+  cases of `octets`, 28 carry a negative option and are skipped, and 4,511 run. The counts are
+  asserted by family, by capability and in all, the README's sentence of them is built from the
+  reader's own figures, and so is the README's table of capabilities
+  (`the_port_answers_every_case`, `tests/readme.rs`). An option the reader does not know fails
+  (`a_case_of_an_option_not_known_fails`), a wrong answer of each kind is found
   (`a_wrong_answer_fails`, `scripts/test-planted.sh`), an index past the end of its text is a fault
   of the suite (`an_index_past_the_end_of_its_text_is_a_fault`), a suite not fetched fails
   (`a_suite_that_is_not_fetched_fails`), and one of another version is refused by name
@@ -155,8 +159,10 @@ Each is easy to break silently; the test that holds it is named.
   `a_refusal_holds_nothing_of_the_text_whatever_it_is`,
   `a_value_out_of_range_says_so_and_holds_nothing`).
 - **`Utf8Reason` is `#[non_exhaustive]`, which a `compile_fail,E0004` doctest holds, and the
-  fields of `Utf8Error` and `OutOfRange` are private, held by a `compile_fail,E0451` doctest each**,
-  each beside a twin that compiles and differs by the line under test.
+  fields of `Utf8Error` and `OutOfRange` are private, held by a `compile_fail,E0451` doctest each**.
+  The `Utf8Reason` one has a twin that differs by the line under test, a wildcard arm. The other
+  two are each beside a doctest that compiles and reads the same type through its methods. That
+  is no twin, for a literal that compiles would be the break itself.
 - **The exports are exactly the surface, and each function has its signature**
   (`the_exports_are_exactly_the_surface`, `each_function_has_the_signature_the_surface_lists`), and
   every public type is plain data (`each_type_is_plain_data`, `each_size_is_small`).

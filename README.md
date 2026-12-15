@@ -62,7 +62,7 @@ own expression. The suite holds that expression as it holds the library's.
 | The code-point index of a UTF-16 unit of a `str` | `code_point_index_of_utf16(text: &str, utf16_index: usize) -> Result<usize, OutOfRange>` |
 | The octet index of a code point of octets | `utf8_index(text: &T, code_point_index: usize) -> Result<usize, OutOfRange>` |
 | The code-point index of an octet of octets | `code_point_index(text: &T, octet_index: usize) -> Result<usize, OutOfRange>` |
-| The four steps over UTF-16 indexes | the host: `char::decode_utf16` over a `&[u16]` |
+| The four steps over UTF-16 indexes | none: declared `utf16_steps` |
 | The first lone surrogate of a text | none: a `str` holds none |
 
 `Utf8Reason` is `InvalidStart`, `InvalidContinuation` and `Truncated`, and is
@@ -76,15 +76,16 @@ The hub's conformance suite is asked of the library case by case, by `tests/hub`
 `scripts/fetch-references.sh` pins. The port declares that it lacks four capabilities, and the hub's
 `docs/differences.md` says why:
 
-| Declaration | Cases skipped | Why |
+| Declaration | Cases it marks | Why |
 |---|---:|---|
 | `lone_surrogates` | 2,342 | a `str` holds no lone surrogate |
 | `utf16_steps` | 1,552 | the steps read a UTF-16 index, and an index here counts octets |
 | `first_lone_surrogate` | 243 | a `str` holds none to find |
 | `negative_options` | 229 | a limit and an index are a `usize`, and a code point a `u32` |
 
-A case that two declarations mark is skipped once, so 3,136 of 11,535 cases are skipped and 8,399
-run, the 4,539 of octets among them. All 8,399 pass.
+A case that two declarations mark is counted under each, so the column does not sum to the cases
+skipped: 3,136 of 11,535 are skipped, each once, and 8,399 run. Of the 4,539 cases of octets, 28
+carry a negative option and are skipped, so 4,511 of them run. All 8,399 pass.
 
 ## Rules a newcomer meets
 
@@ -97,8 +98,9 @@ run, the 4,539 of octets among them. All 8,399 pass.
   `valid_up_to()` tells the other two apart: `C2` to `F4` is `InvalidContinuation`, any other
   `InvalidStart`.
 - **The quotation is not `{:?}`, `escape_debug` or `escape_default`.** Those escape every
-  unassigned code point, and write the default ignorable ones, a Hangul filler among them, as
-  themselves. The escaped set is frozen: the controls, `"` and `\`, U+2028 and U+2029, the
+  unassigned code point, and the hosts part on the default ignorable ones: `escape_debug` of
+  Rust 1.85 writes four of them as themselves (U+115F, U+1160, U+3164 and U+FFA0), and that of
+  1.100.1 writes none. The escaped set is frozen: the controls, `"` and `\`, U+2028 and U+2029, the
   surrogates, the format characters of Unicode 16.0, the other default ignorable code points, and
   the ranges Unicode reserves for them. Every other code point is written as itself, so that every
   port and every Rust quotes alike at one version. `src/escaped.rs` is generated from the hub's
@@ -120,17 +122,19 @@ run, the 4,539 of octets among them. All 8,399 pass.
 
 Measured by `cargo run --release --example dearest`, which searches each shape of input for the
 dearest: each escaped range at both ends, each width of character, and runs of each fault. The
-figures are of an Apple M-series machine, for a build for release, and the example asserts a cap
-of about three times each.
+figures are of an Apple M-series machine, for a build for release. They are the dearest of several
+runs, divided by the octets a call reads, not by the text. The example fails where any shape it
+tries is dearer than twice the figure, so that another machine's clock does not fail it.
 
-| Call | Time for each octet read, at most | Dearest input | Allocates |
+| Call | Time, at most | Dearest input | Allocates |
 |---|---|---|---|
-| `code_point_length`, `utf16_length` | 3 ns | a run of faults, one octet a code point | nothing |
-| `is_longer_than_code_points` | 3 ns | a run of faults | nothing |
-| `decode_utf8`, refused or not | 1 ns | text that is UTF-8; a refusal stops at the fault | nothing |
-| `utf8_index`, `code_point_index` | 8 ns | a run of one-octet faults | nothing |
-| `escape` | 10 ns | a run of three one-octet faults, each written as U+FFFD | one `String` |
-| `quote` | the 40 code points | any | one `String` |
+| `code_point_length`, `utf16_length` | 4 ns an octet read | a run of faults of two octets, `E0 80` or `F4 90` | nothing |
+| `is_longer_than_code_points` | 4 ns an octet read | a run of faults of two octets | nothing |
+| `decode_utf8`, refused or not | 1 ns an octet read | text that is UTF-8; a refusal stops at the fault | nothing |
+| `utf8_index` | 4 ns an octet read | a run of faults of two octets | nothing |
+| `code_point_index` | 7 ns an octet read | a run of one-octet faults | nothing |
+| `escape` | 10 ns an octet read | a run of three one-octet faults, each written as U+FFFD | one `String` |
+| `quote` | 800 ns a call | any: it reads 40 code points and three octets more | one `String` |
 | `code_point_name` | | | one `String` of 6 to 8 octets |
 
 Memory is the `String` of `escape` and nothing else: **at most six octets for each octet read**, at

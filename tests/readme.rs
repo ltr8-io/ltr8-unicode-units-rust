@@ -15,8 +15,7 @@ fn the_readme_states_the_capabilities_and_the_counts_the_reader_asserts() {
         "| `utf16_steps` | 1,552 |",
         "| `first_lone_surrogate` | 243 |",
         "| `negative_options` | 229 |",
-        "so 3,136 of 11,535 cases are skipped and 8,399\nrun, the 4,539 of octets among them. \
-         All 8,399 pass.",
+        "| Declaration | Cases it marks | Why |",
     ] {
         assert!(readme.contains(row), "{row}");
     }

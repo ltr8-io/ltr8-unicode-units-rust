@@ -117,7 +117,8 @@ pub fn first_fault(elements: &[Element]) -> Option<Element> {
 }
 
 /// The hub's own statement of the code points a quotation escapes: first and last of each range,
-/// as `ESCAPED` of its `write_cases.py` lists them, 31 of them.
+/// as `ESCAPED` of its `write_cases.py` lists them. That list has 31 ranges, which is the count of
+/// that list, and the hub's README states no count.
 pub const ESCAPED: [(u32, u32); 31] = [
     (0x0000, 0x001F),
     (0x0022, 0x0022),

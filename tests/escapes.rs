@@ -39,8 +39,28 @@ fn every_code_point_is_escaped_where_the_hubs_set_says() {
 }
 
 #[test]
-fn the_set_has_the_ranges_the_hub_states_and_the_surrogates_are_among_them() {
-    assert_eq!(ESCAPED.len(), 31);
+fn the_hubs_list_of_ranges_is_escaped_at_each_end_and_the_surrogates_are_among_them() {
+    // The hub's list is of ranges in order that touch no other, and its README states no count.
+    // The library, not the list, is asked where a range begins and ends.
+    let library_escapes = |point: u32| char::from_u32(point).map(|c| written(c) != c.to_string());
+    let mut before = None;
+    for &(first, last) in &ESCAPED {
+        assert!(first <= last, "{first:#X}");
+        assert!(
+            before.is_none_or(|end| first > end),
+            "{first:#X} follows {before:?}"
+        );
+        before = Some(last);
+        for end in [first, last] {
+            assert!(library_escapes(end).unwrap_or(true), "{end:#X}");
+        }
+        for outside in [first.wrapping_sub(1), last + 1] {
+            let in_a_range = ESCAPED.iter().any(|&(a, b)| (a..=b).contains(&outside));
+            if let Some(escaped) = library_escapes(outside) {
+                assert_eq!(escaped, in_a_range, "{outside:#X}");
+            }
+        }
+    }
     assert!(is_escaped(0xD800) && is_escaped(0xDFFF));
     // A lone surrogate is three octets that are no UTF-8, and each is a U+FFFD, written as itself.
     assert_eq!(escape(&[0xED, 0xA0, 0x80]), "\u{FFFD}\u{FFFD}\u{FFFD}");
