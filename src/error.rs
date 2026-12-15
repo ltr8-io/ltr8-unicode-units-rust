@@ -67,7 +67,8 @@ impl fmt::Display for Utf8Reason {
 /// Octets that are not UTF-8: the reason, the index of the sequence's first octet, and the number
 /// of octets in its maximal subpart.
 ///
-/// It holds nothing of the octets, so its message and its `Debug` are safe to log. A caller who
+/// It holds nothing of the octets, so its message, which states the reason, the index and the
+/// length, and its `Debug` are safe to log. A caller who
 /// wants to show the octets calls [`quote`](crate::quote) on them.
 ///
 /// A program cannot make one, which a `compile_fail` doctest holds:
@@ -125,9 +126,10 @@ impl fmt::Display for Utf8Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "the octets are not UTF-8: {} at octet {}",
+            "the octets are not UTF-8: {} at octet {}, a maximal subpart of length {}",
             self.reason.name(),
-            self.index
+            self.index,
+            self.subpart_len
         )
     }
 }
