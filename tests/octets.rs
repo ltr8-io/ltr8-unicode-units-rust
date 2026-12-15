@@ -9,7 +9,8 @@ mod second_reading;
 
 use ltr8_unicode_units::{
     Utf8Reason, code_point_index, code_point_length, decode_utf8, escape,
-    is_longer_than_code_points, is_shorter_than_code_points, quote, utf8_index, utf16_length,
+    is_longer_than_code_points, is_longer_than_code_points_bytes, is_shorter_than_code_points,
+    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_length,
 };
 use second_reading::{Kind, first_fault, read, text_of, utf16};
 
@@ -52,18 +53,31 @@ fn check(octets: &[u8], heavy: bool) {
         4 * octets.len() + 1,
     ] {
         assert_eq!(
-            is_longer_than_code_points(octets, limit),
+            is_longer_than_code_points_bytes(octets, limit),
             count > limit,
             "longer than {limit}, {octets:02X?}"
         );
         assert_eq!(
-            is_shorter_than_code_points(octets, limit),
+            is_shorter_than_code_points_bytes(octets, limit),
             count < limit,
             "shorter than {limit}, {octets:02X?}"
         );
+        // A text of valid octets is a `str`, whose forms answer alike.
+        if let Ok(text) = host {
+            assert_eq!(
+                is_longer_than_code_points(text, limit),
+                count > limit,
+                "{octets:02X?}"
+            );
+            assert_eq!(
+                is_shorter_than_code_points(text, limit),
+                count < limit,
+                "{octets:02X?}"
+            );
+        }
     }
-    assert!(!is_longer_than_code_points(octets, usize::MAX));
-    assert!(is_shorter_than_code_points(octets, usize::MAX));
+    assert!(!is_longer_than_code_points_bytes(octets, usize::MAX));
+    assert!(is_shorter_than_code_points_bytes(octets, usize::MAX));
     if !heavy {
         return;
     }
@@ -241,12 +255,12 @@ fn long_octets_are_bounded_at_every_limit_as_the_table_reads_them() {
         let count = read(&octets).len();
         for limit in 0..=count + 1 {
             assert_eq!(
-                is_longer_than_code_points(&octets, limit),
+                is_longer_than_code_points_bytes(&octets, limit),
                 count > limit,
                 "longer than {limit}, {octets:02X?}"
             );
             assert_eq!(
-                is_shorter_than_code_points(&octets, limit),
+                is_shorter_than_code_points_bytes(&octets, limit),
                 count < limit,
                 "shorter than {limit}, {octets:02X?}"
             );

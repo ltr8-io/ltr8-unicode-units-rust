@@ -11,8 +11,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ltr8_unicode_units::{
     code_point_index, code_point_index_of_utf16, code_point_length, code_point_name, decode_utf8,
-    escape, is_longer_than_code_points, is_shorter_than_code_points, quote, utf8_index,
-    utf16_index, utf16_length,
+    escape, is_longer_than_code_points, is_longer_than_code_points_bytes,
+    is_shorter_than_code_points, is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index,
+    utf16_length,
 };
 
 struct Counting;
@@ -84,10 +85,16 @@ fn what_the_library_allocates_is_counted() {
         for text in texts {
             let _ = code_point_length(text);
             let _ = utf16_length(text);
-            let _ = is_longer_than_code_points(text, 3);
-            let _ = is_longer_than_code_points(text, 1_000);
-            let _ = is_shorter_than_code_points(text, 3);
-            let _ = is_shorter_than_code_points(text, 1_000);
+            let _ = is_longer_than_code_points_bytes(text, 3);
+            let _ = is_longer_than_code_points_bytes(text, 1_000);
+            let _ = is_shorter_than_code_points_bytes(text, 3);
+            let _ = is_shorter_than_code_points_bytes(text, 1_000);
+            if let Ok(text) = core::str::from_utf8(text) {
+                let _ = is_longer_than_code_points(text, 3);
+                let _ = is_longer_than_code_points(text, 1_000);
+                let _ = is_shorter_than_code_points(text, 3);
+                let _ = is_shorter_than_code_points(text, 1_000);
+            }
             let _ = utf8_index(text, 2);
             let _ = utf8_index(text, 1_000_000);
             let _ = code_point_index(text, 2);

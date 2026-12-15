@@ -18,8 +18,8 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use ltr8_unicode_units::{
-    code_point_index, code_point_length, decode_utf8, escape, is_longer_than_code_points, quote,
-    utf8_index, utf16_length,
+    code_point_index, code_point_length, decode_utf8, escape, is_longer_than_code_points,
+    is_longer_than_code_points_bytes, quote, utf8_index, utf16_length,
 };
 
 /// The shapes of input: each escaped range at both ends, each width, faults of each length, and
@@ -94,7 +94,11 @@ fn time(mut work: impl FnMut()) -> f64 {
 /// The README's figure, in ns for each octet read, of a function: the number before ` ns` in the
 /// row of the table of costs that names it.
 fn readme_figure(readme: &str, function: &str) -> f64 {
-    let name = format!("`{function}`");
+    let name = if function.contains(' ') {
+        function.to_string()
+    } else {
+        format!("`{function}`")
+    };
     let row = readme
         .lines()
         .find(|line| line.starts_with('|') && line.contains(&name) && line.contains(" ns "))
@@ -163,9 +167,9 @@ fn main() {
                 1.0,
             ),
             (
-                "is_longer_than_code_points",
+                "is_longer_than_code_points_bytes",
                 time(|| {
-                    keep(black_box(is_longer_than_code_points(
+                    keep(black_box(is_longer_than_code_points_bytes(
                         black_box(&octets),
                         black_box(max),
                     )))
@@ -184,7 +188,7 @@ fn main() {
             ),
         ];
         for (function, seconds, read) in reads {
-            if function == "is_longer_than_code_points" && !unsettled {
+            if function == "is_longer_than_code_points_bytes" && !unsettled {
                 continue;
             }
             let per_octet = seconds * 1e9 / read;
@@ -215,6 +219,75 @@ fn main() {
             "{function:30} dearest {per_octet:8.3} ns at {name}; cheapest {cheapest:.3}; \
              README {stated}"
         );
+        if *per_octet > 2.0 * stated {
+            dearer.push(format!(
+                "{function}: {per_octet:.3} ns at {name} is more than twice the README's {stated}"
+            ));
+        }
+    }
+    // A bound of a `&str` counts the octets that are no continuation in steps that shrink by the
+    // leads found, so the dearest text is one where few are found early: a four-octet character
+    // after a few of one. Only the shapes that are text are asked, each at the limits that the
+    // length does not settle, from the least to the greatest below the count.
+    let mut worst_text: Vec<(&str, f64, String)> = Vec::new();
+    let mut text_shapes: Vec<(String, Vec<u8>)> = shapes();
+    for lead in 0..=8 {
+        for (name, point) in [("e acute", 0xE9), ("euro", 0x20AC), ("grin", 0x1F600)] {
+            for times in [3usize, 40, 300, 4096] {
+                let mut octets = "a".repeat(lead).into_bytes();
+                let mut buffer = [0u8; 4];
+                let one = char::from_u32(point)
+                    .expect("a char")
+                    .encode_utf8(&mut buffer);
+                octets.extend(one.as_bytes().repeat(times));
+                text_shapes.push((format!("{lead} of a, then {times} of {name}"), octets));
+            }
+        }
+    }
+    for (name, octets) in text_shapes {
+        let Ok(text) = core::str::from_utf8(&octets) else {
+            continue;
+        };
+        let code_points = text.chars().count();
+        let least = text.len().div_ceil(4).max(1);
+        let mut limits: Vec<usize> = (least..=(least + 4)).chain([code_points / 2]).collect();
+        limits.extend((code_points.saturating_sub(4))..code_points);
+        for max in limits {
+            if !(max < code_points && text.len() > max && text.len() <= 4 * max) {
+                continue;
+            }
+            // The octets read: to the first of the code point that decides.
+            let reads = (utf8_index(text, max).expect("an index") + 1) as f64;
+            let seconds = time(|| {
+                keep(black_box(is_longer_than_code_points(
+                    black_box(text),
+                    black_box(max),
+                )))
+            });
+            // Under 64 octets read a call's own cost is most of it, so it is stated for the call.
+            let (function, per_octet) = if reads < 64.0 {
+                (
+                    "`is_longer_than_code_points` of a `&str` of few octets",
+                    seconds * 1e9,
+                )
+            } else {
+                (
+                    "`is_longer_than_code_points` of a `&str`",
+                    seconds * 1e9 / reads,
+                )
+            };
+            match worst_text.iter_mut().find(|(f, _, _)| *f == function) {
+                Some(entry) if per_octet > entry.1 => {
+                    *entry = (function, per_octet, format!("{name}, limit {max}"));
+                }
+                None => worst_text.push((function, per_octet, format!("{name}, limit {max}"))),
+                _ => {}
+            }
+        }
+    }
+    for (function, per_octet, name) in &worst_text {
+        let stated = readme_figure(&readme, function);
+        println!("{function:42} dearest {per_octet:8.3} ns at {name}; README {stated}");
         if *per_octet > 2.0 * stated {
             dearer.push(format!(
                 "{function}: {per_octet:.3} ns at {name} is more than twice the README's {stated}"
