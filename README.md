@@ -120,15 +120,16 @@ run, the 4,539 of octets among them. All 8,399 pass.
 
 Measured by `cargo run --release --example dearest`, which searches each shape of input for the
 dearest: each escaped range at both ends, each width of character, and runs of each fault. The
-figures are of an Apple M-series machine, for a build for release.
+figures are of an Apple M-series machine, for a build for release, and the example asserts a cap
+of about three times each.
 
 | Call | Time for each octet read, at most | Dearest input | Allocates |
 |---|---|---|---|
 | `code_point_length`, `utf16_length` | 3 ns | a run of faults, one octet a code point | nothing |
-| `is_longer_than_code_points` | 2 ns | a run of faults | nothing |
+| `is_longer_than_code_points` | 3 ns | a run of faults | nothing |
 | `decode_utf8`, refused or not | 1 ns | text that is UTF-8; a refusal stops at the fault | nothing |
 | `utf8_index`, `code_point_index` | 8 ns | a run of one-octet faults | nothing |
-| `escape` | 8 ns | a run of three one-octet faults, each written as U+FFFD | one `String` |
+| `escape` | 10 ns | a run of three one-octet faults, each written as U+FFFD | one `String` |
 | `quote` | the 40 code points | any | one `String` |
 | `code_point_name` | | | one `String` of 6 to 8 octets |
 

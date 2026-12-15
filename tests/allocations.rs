@@ -67,7 +67,10 @@ fn what_the_library_allocates_is_counted() {
     let long = vec![b'a'; 10_000];
     let wide = "\u{1F600}".repeat(2_500).into_bytes();
     let faulty: Vec<u8> = [0xE2, 0x82, 0x41, 0xFF, 0xF0, 0x9F].repeat(100);
-    let texts: [&[u8]; 7] = [
+    let escapes = "\u{E0020}\u{FEFF}\u{0}\u{110BD}\"a"
+        .repeat(200)
+        .into_bytes();
+    let texts: [&[u8]; 8] = [
         b"",
         b"abc",
         "a\u{20AC}\u{1F600}".as_bytes(),
@@ -75,6 +78,7 @@ fn what_the_library_allocates_is_counted() {
         &long,
         &wide,
         &faulty,
+        &escapes,
     ];
     let (_, allocations, _) = count(|| {
         for text in texts {
