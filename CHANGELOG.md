@@ -3,7 +3,9 @@
 What each version of `ltr8-unicode-units` changed. The versions are the project's, the same in
 every port.
 
-## Unreleased
+## 1.0.0 - 2026-12-15
+
+The first release.
 
 - Added: the first implementation, written from the hub's contract and suite
   (ltr8-io/ltr8-unicode-units#12). It counts UTF-8 octets in code points and UTF-16 units, bounds a
