@@ -6,7 +6,8 @@ use std::panic::{RefUnwindSafe, UnwindSafe};
 use ltr8_unicode_units::{
     OutOfRange, Utf8Error, Utf8Reason, code_point_index, code_point_index_of_utf16,
     code_point_length, code_point_name, decode_utf8, escape, is_longer_than_code_points,
-    is_shorter_than_code_points, quote, utf8_index, utf16_index, utf16_length,
+    is_longer_than_code_points_bytes, is_shorter_than_code_points,
+    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index, utf16_length,
 };
 
 fn plain<T: Copy + Eq + core::hash::Hash + core::fmt::Debug + Send + Sync + Unpin>() {}
@@ -33,15 +34,16 @@ fn each_size_is_small() {
     assert_eq!(size_of::<OutOfRange>(), 0);
 }
 
-/// Each function has the signature that the hub's surface lists for it, and takes a `str`, a
-/// `String`, octets, a `Vec` and an array alike where it takes a text.
+/// Each function has the signature that the hub's surface lists for it. The two bounds have a form
+/// of a `str` and a form of octets, as Go's have two names.
 #[test]
 fn each_function_has_the_signature_the_surface_lists() {
-    let _: fn(&str) -> usize = code_point_length::<str>;
-    let _: fn(&[u8]) -> usize = code_point_length::<[u8]>;
+    let _: fn(&[u8]) -> usize = code_point_length;
     let _: fn(&str) -> usize = utf16_length::<str>;
-    let _: fn(&[u8], usize) -> bool = is_longer_than_code_points::<[u8]>;
-    let _: fn(&str, usize) -> bool = is_shorter_than_code_points::<str>;
+    let _: fn(&str, usize) -> bool = is_longer_than_code_points;
+    let _: fn(&[u8], usize) -> bool = is_longer_than_code_points_bytes;
+    let _: fn(&str, usize) -> bool = is_shorter_than_code_points;
+    let _: fn(&[u8], usize) -> bool = is_shorter_than_code_points_bytes;
     let _: for<'a> fn(&'a [u8]) -> Result<&'a str, Utf8Error> = decode_utf8;
     let _: fn(&str) -> alloc_string::String = quote::<str>;
     let _: fn(&[u8]) -> alloc_string::String = escape::<[u8]>;
@@ -50,16 +52,19 @@ fn each_function_has_the_signature_the_surface_lists() {
     let _: fn(&str, usize) -> Result<usize, OutOfRange> = code_point_index_of_utf16;
     let _: fn(&[u8], usize) -> Result<usize, OutOfRange> = utf8_index::<[u8]>;
     let _: fn(&str, usize) -> Result<usize, OutOfRange> = code_point_index::<str>;
-    // A text is anything that gives its octets.
+    // The octets' forms take a slice, and a `Vec`, an array and a boxed slice coerce to one.
     let text = String::from("a\u{E9}");
     let octets = text.clone().into_bytes();
     let array = *b"a\xC3\xA9";
-    assert_eq!(code_point_length(&text), 2);
+    assert_eq!(code_point_length(text.as_bytes()), 2);
     assert_eq!(code_point_length(&octets), 2);
     assert_eq!(code_point_length(&array), 2);
     assert_eq!(code_point_length(octets.as_slice()), 2);
-    assert_eq!(code_point_length(&&text[..]), 2);
     assert_eq!(code_point_length(&Box::<[u8]>::from(&array[..])), 2);
+    assert!(is_longer_than_code_points_bytes(&octets, 1));
+    assert!(is_shorter_than_code_points_bytes(&array, 3));
+    assert!(is_longer_than_code_points(&text, 1));
+    assert!(is_shorter_than_code_points(&text[..], 3));
 }
 
 mod alloc_string {
@@ -113,7 +118,9 @@ fn the_exports_are_exactly_the_surface() {
         "decode_utf8",
         "escape",
         "is_longer_than_code_points",
+        "is_longer_than_code_points_bytes",
         "is_shorter_than_code_points",
+        "is_shorter_than_code_points_bytes",
         "quote",
         "utf16_index",
         "utf16_length",

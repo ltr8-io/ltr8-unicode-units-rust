@@ -11,7 +11,8 @@ use std::path::Path;
 use ltr8_unicode_units::{
     OutOfRange, Utf8Error, Utf8Reason, code_point_index, code_point_index_of_utf16,
     code_point_length, code_point_name, decode_utf8, escape, is_longer_than_code_points,
-    is_shorter_than_code_points, quote, utf8_index, utf16_index, utf16_length,
+    is_longer_than_code_points_bytes, is_shorter_than_code_points,
+    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index, utf16_length,
 };
 use serde_json::Value;
 use suite::{Answer, Asked, Case};
@@ -379,11 +380,6 @@ fn answers(case: &Case) -> Result<Vec<(&'static str, Said)>, String> {
         "code-points" => {
             lengths(&mut said, &|o| Said::Int(code_point_length(o) as u64));
             if let Some(text) = text {
-                said.push(("a str", Said::Int(code_point_length(text) as u64)));
-                said.push((
-                    "a String",
-                    Said::Int(code_point_length(&text.to_owned()) as u64),
-                ));
                 said.push(("the host's chars", Said::Int(text.chars().count() as u64)));
             }
         }
@@ -404,7 +400,7 @@ fn answers(case: &Case) -> Result<Vec<(&'static str, Said)>, String> {
         "code-points-more-than" => {
             let max = option(case, "max")?;
             lengths(&mut said, &|o| {
-                Said::Bool(is_longer_than_code_points(o, max))
+                Said::Bool(is_longer_than_code_points_bytes(o, max))
             });
             if let Some(text) = text {
                 said.push(("a str", Said::Bool(is_longer_than_code_points(text, max))));
@@ -414,7 +410,7 @@ fn answers(case: &Case) -> Result<Vec<(&'static str, Said)>, String> {
         "code-points-fewer-than" => {
             let min = option(case, "min")?;
             lengths(&mut said, &|o| {
-                Said::Bool(is_shorter_than_code_points(o, min))
+                Said::Bool(is_shorter_than_code_points_bytes(o, min))
             });
             if let Some(text) = text {
                 said.push(("a str", Said::Bool(is_shorter_than_code_points(text, min))));

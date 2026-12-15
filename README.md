@@ -37,8 +37,10 @@ assert_eq!(quote("a\tb\u{202E}"), "\"a\\u0009b\\u202E\"");
 
 ## The public surface
 
-A text is `&T where T: AsRef<[u8]> + ?Sized`: a `str`, a `String`, octets that may be no UTF-8, a
-`Vec<u8>`. An index counts octets, or code points where its name says so.
+Where a question reads octets that may be no UTF-8, it takes a `&[u8]`, and the functions that take
+`&T where T: AsRef<[u8]> + ?Sized` take a `str`, a `String`, octets or a `Vec<u8>` alike. The two
+bounds have a form for a `str` and a form for octets, as the Go's have two names. An index counts
+octets, or code points where its name says so.
 
 Where the host answers a question exactly, the library exports nothing, and the row names the host's
 own expression. The suite holds that expression as it holds the library's.
@@ -46,11 +48,13 @@ own expression. The suite holds that expression as it holds the library's.
 | Question | Here |
 |---|---|
 | The code points in a `str` | the host: `text.chars().count()` |
-| The code points in the text UTF-8 octets decode to, or in a `str` | `code_point_length(text: &T) -> usize` |
+| The code points in the text UTF-8 octets decode to | `code_point_length(octets: &[u8]) -> usize` |
 | The UTF-16 units in the text UTF-8 octets decode to | `utf16_length(text: &T) -> usize` |
 | The octets of a `str`'s UTF-8 | the host: `text.len()` |
-| More than `max` code points | `is_longer_than_code_points(text: &T, max: usize) -> bool` |
-| Fewer than `min` code points | `is_shorter_than_code_points(text: &T, min: usize) -> bool` |
+| More than `max` code points in a `str` | `is_longer_than_code_points(text: &str, max: usize) -> bool` |
+| More than `max` code points in the text UTF-8 octets decode to | `is_longer_than_code_points_bytes(octets: &[u8], max: usize) -> bool` |
+| Fewer than `min` code points in a `str` | `is_shorter_than_code_points(text: &str, min: usize) -> bool` |
+| Fewer than `min` code points in the text UTF-8 octets decode to | `is_shorter_than_code_points_bytes(octets: &[u8], min: usize) -> bool` |
 | More, or fewer, octets of UTF-8 | the host: `text.len() > max`, `text.len() < min` |
 | The text octets encode, or the refusal | `decode_utf8(octets: &[u8]) -> Result<&str, Utf8Error>` |
 | Whether octets are UTF-8 | the host: `core::str::from_utf8(octets).is_ok()` |
@@ -109,7 +113,8 @@ carry a negative option and are skipped, so 4,511 of them run. All 8,399 pass.
 - **A quotation shows 40 code points**, then `...` where more follow, and reads no more of the text.
 - **A bound reads no more than it needs.** A text of `max` octets or fewer is no longer than `max`
   code points, and one of more than `4 * max` octets is longer: the length settles both, and no
-  octet is read. Any other is read as far as the code point that decides, and three octets more.
+  octet is read. Any other is read as far as the code point that decides, and three octets more of
+  octets, and no octet after the deciding code point's first of a `str`.
 - **Nothing is wrapped that the host answers.** `str::chars().count()`, `str::len()` and
   `core::str::from_utf8` are exact, and are what the table names.
 - **A `char` cannot be a surrogate**, so `code_point_name` takes a `u32`, and refuses what is past
@@ -129,13 +134,23 @@ tries is dearer than twice the figure, so that another machine's clock does not 
 | Call | Time, at most | Dearest input | Allocates |
 |---|---|---|---|
 | `code_point_length`, `utf16_length` | 4 ns an octet read | a run of faults of two octets, `E0 80` or `F4 90` | nothing |
-| `is_longer_than_code_points` | 4 ns an octet read | a run of faults of two octets | nothing |
+| `is_longer_than_code_points_bytes`, `is_shorter_than_code_points_bytes` | 4 ns an octet read | a run of faults of two octets | nothing |
+| `is_longer_than_code_points` of a `&str` | 0.5 ns an octet read | a text of 40 or more characters of three octets, at a limit near a quarter of its length | nothing |
+| `is_longer_than_code_points` of a `&str` of few octets | 20 ns a call | fewer than 64 octets read: the steps are many and short | nothing |
 | `decode_utf8`, refused or not | 1 ns an octet read | text that is UTF-8; a refusal stops at the fault | nothing |
 | `utf8_index` | 4 ns an octet read | a run of faults of two octets | nothing |
 | `code_point_index` | 7 ns an octet read | a run of one-octet faults | nothing |
 | `escape` | 10 ns an octet read | a run of three one-octet faults, each written as U+FFFD | one `String` |
 | `quote` | 800 ns a call | any: it reads 40 code points and three octets more | one `String` |
 | `code_point_name` | | | one `String` of 6 to 8 octets |
+
+A bound of a `&str` counts the octets that are no continuation, eight at a time, in safe code, and
+validates nothing, since a `str` is UTF-8. It reads no further than the first octet of the code
+point that decides, in steps that each take as many octets as code points are still wanted. So the
+cost is mostly the steps, 20 to 120 ns for a text of 40 to 300 characters of any width, and falls to
+0.03 ns an octet read at 4,096 characters. `is_shorter_than_code_points` is read alike. The count
+of a `str` is `text.chars().count()`, which takes 0.04 ns an octet; `code_point_length` of its
+`as_bytes()` is the scan of octets, and takes the figure of its row.
 
 Memory is the `String` of `escape` and nothing else: **at most six octets for each octet read**, at
 U+0000, one octet written as `\u0000`, and the `String` is made once at the size it keeps.

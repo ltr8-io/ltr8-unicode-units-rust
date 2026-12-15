@@ -16,7 +16,8 @@ use std::process::Command;
 
 use ltr8_unicode_units::{
     code_point_index, code_point_index_of_utf16, decode_utf8, is_longer_than_code_points,
-    is_shorter_than_code_points, quote, utf8_index, utf16_index,
+    is_longer_than_code_points_bytes, is_shorter_than_code_points,
+    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index,
 };
 use second_reading::read;
 
@@ -166,7 +167,7 @@ fn a_bound_reads_the_code_points_that_decide_it_and_three_octets_more() {
                     // Longer than `max`: decided by the code point after the first `max`.
                     let readable = (end_of(&octets, max + 1) + SLACK).min(octets.len());
                     let guarded = Guarded::new(&octets, readable);
-                    assert!(is_longer_than_code_points(guarded.octets(), max));
+                    assert!(is_longer_than_code_points_bytes(guarded.octets(), max));
                     deciding_cases += 1;
                     // Shorter than `min`, which the text is not: decided by the `min`th code point.
                     let min = max + 1;
@@ -175,7 +176,45 @@ fn a_bound_reads_the_code_points_that_decide_it_and_three_octets_more() {
                     }
                     let readable = (end_of(&octets, min) + SLACK).min(octets.len());
                     let guarded = Guarded::new(&octets, readable);
-                    assert!(!is_shorter_than_code_points(guarded.octets(), min));
+                    assert!(!is_shorter_than_code_points_bytes(guarded.octets(), min));
+                    deciding_cases += 1;
+                }
+            }
+            assert!(deciding_cases >= 40, "{deciding_cases}");
+        },
+    );
+}
+
+/// A `&str` is read as far as the first octet of the code point that decides, and no further: it
+/// is valid, so no octet after it is needed.
+#[test]
+fn a_bound_of_a_str_reads_as_far_as_the_first_octet_of_the_code_point_that_decides_it() {
+    in_a_child(
+        "a_bound_of_a_str_reads_as_far_as_the_first_octet_of_the_code_point_that_decides_it",
+        || {
+            let mixed: &[u8] = "a\u{E9}\u{20AC}\u{1F600}\u{FFFD}".as_bytes();
+            let mut deciding_cases = 0;
+            for unit in TEXT_UNITS.into_iter().chain([mixed]) {
+                for max in [1usize, 2, 3, 5, 8, 9, 17, 100, 1000] {
+                    let per = read(unit).len();
+                    let times = (max / per + 2).max(max.div_ceil(per) + 1);
+                    let octets = repeated(unit, times);
+                    let total = read(&octets).len();
+                    if total <= max || octets.len() > 4 * max || octets.len() <= max {
+                        continue;
+                    }
+                    // The first octet of the code point after the first `max`, and no more.
+                    let readable = read(&octets)[max].start + 1;
+                    let guarded = Guarded::new(&octets, readable);
+                    assert!(is_longer_than_code_points(as_text(guarded.octets()), max));
+                    deciding_cases += 1;
+                    let min = max + 1;
+                    if octets.len() > 4 * (min - 1) || total < min {
+                        continue;
+                    }
+                    let readable = read(&octets)[min - 1].start + 1;
+                    let guarded = Guarded::new(&octets, readable);
+                    assert!(!is_shorter_than_code_points(as_text(guarded.octets()), min));
                     deciding_cases += 1;
                 }
             }
@@ -190,12 +229,22 @@ fn a_length_that_settles_a_bound_reads_nothing() {
         let octets = vec![b'a'; 5000];
         // Not longer than a limit of the length, and longer than one under a quarter of it.
         let guarded = Guarded::new(&octets, 0);
-        assert!(!is_longer_than_code_points(guarded.octets(), 5000));
-        assert!(!is_longer_than_code_points(guarded.octets(), usize::MAX));
-        assert!(is_longer_than_code_points(guarded.octets(), 1249));
-        assert!(is_shorter_than_code_points(guarded.octets(), 5001));
-        assert!(!is_shorter_than_code_points(guarded.octets(), 1250));
-        assert!(!is_shorter_than_code_points(guarded.octets(), 0));
+        assert!(!is_longer_than_code_points_bytes(guarded.octets(), 5000));
+        assert!(!is_longer_than_code_points_bytes(
+            guarded.octets(),
+            usize::MAX
+        ));
+        assert!(is_longer_than_code_points_bytes(guarded.octets(), 1249));
+        assert!(is_shorter_than_code_points_bytes(guarded.octets(), 5001));
+        assert!(!is_shorter_than_code_points_bytes(guarded.octets(), 1250));
+        assert!(!is_shorter_than_code_points_bytes(guarded.octets(), 0));
+        let text = as_text(guarded.octets());
+        assert!(!is_longer_than_code_points(text, 5000));
+        assert!(!is_longer_than_code_points(text, usize::MAX));
+        assert!(is_longer_than_code_points(text, 1249));
+        assert!(is_shorter_than_code_points(text, 5001));
+        assert!(!is_shorter_than_code_points(text, 1250));
+        assert!(!is_shorter_than_code_points(text, 0));
     });
 }
 

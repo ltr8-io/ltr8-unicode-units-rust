@@ -133,6 +133,14 @@ Each is easy to break silently; the test that holds it is named.
   of the suite (`an_index_past_the_end_of_its_text_is_a_fault`), a suite not fetched fails
   (`a_suite_that_is_not_fetched_fails`), and one of another version is refused by name
   (`a_suite_of_another_version_is_refused_by_name`).
+- **A bound has a form of a `&str` and a form of octets**, as the Go's have two names. The `&str`
+  forms, `is_longer_than_code_points` and `is_shorter_than_code_points`, count the octets that are
+  no continuation, eight at a time, and validate nothing; the `_bytes` forms keep the scan of
+  maximal subparts. Both answer alike over every valid text (`tests/text.rs`, and `check` of
+  `tests/octets.rs`), and a `&str` form reads no further than the first octet of the code point
+  that decides
+  (`a_bound_of_a_str_reads_as_far_as_the_first_octet_of_the_code_point_that_decides_it`).
+  `code_point_length` takes octets; a `str`'s count is the host's.
 - **Ill-formed octets count one code point a maximal subpart, as Table 3-7 reads them**, over every
   sequence of one and two octets, of three led by 80 or more, and the edges of every row in every
   place (`tests/octets.rs`, all its tests), and in every window of a long text
