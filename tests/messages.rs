@@ -7,7 +7,7 @@ fn a_refusal_of_octets_says_what_and_where() {
     let cases: [(&[u8], &str, &str); 4] = [
         (
             &[0x61, 0x62, 0xFF],
-            "the octets are not UTF-8: INVALID_START at octet 2, a maximal subpart of length 1",
+            "the octets are not UTF-8: INVALID_START at octet 2",
             "Utf8Error { reason: InvalidStart, index: 2, subpart_len: 1 }",
         ),
         (
@@ -46,7 +46,7 @@ fn a_refusal_holds_nothing_of_the_text_whatever_it_is() {
     }
     assert_eq!(
         shown,
-        "the octets are not UTF-8: INVALID_START at octet 15, a maximal subpart of length 1 \
+        "the octets are not UTF-8: INVALID_START at octet 15 \
          Utf8Error { reason: InvalidStart, index: 15, subpart_len: 1 } \
          Utf8Error {\n    reason: InvalidStart,\n    index: 15,\n    subpart_len: 1,\n}"
     );

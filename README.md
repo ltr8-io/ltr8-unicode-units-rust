@@ -74,7 +74,8 @@ own expression. The suite holds that expression as it holds the library's.
 `#[non_exhaustive]`, as the refusal's fields are private. A minor version may add a reason; a caller
 that matches every reason keeps a default arm. An index inside a character answers the
 start of the character it falls in. A refusal holds nothing of the octets, so its message, which
-states the reason, the index and the length of the maximal subpart, and its `Debug` are safe to log.
+states the reason, the index and, but for `INVALID_START`, the length of the maximal subpart, and
+its `Debug` are safe to log.
 
 ## Conformance
 
