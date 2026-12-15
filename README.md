@@ -30,7 +30,8 @@ let refused = decode_utf8(&octets).unwrap_err();
 assert_eq!(refused.reason(), Utf8Reason::Truncated);
 assert_eq!((refused.index(), refused.subpart_len()), (3, 2));
 
-// A message that names what it refused quotes it, and the quotation is bounded and escaped.
+// A caller whose own message shows what was refused quotes it itself, and the quotation is
+// bounded and escaped. The refusal holds none of the octets.
 assert_eq!(quote(&octets), "\"h\u{E9}\u{FFFD}\"");
 assert_eq!(quote("a\tb\u{202E}"), "\"a\\u0009b\\u202E\"");
 ```
@@ -72,8 +73,9 @@ own expression. The suite holds that expression as it holds the library's.
 `Utf8Reason` is `InvalidStart`, `InvalidContinuation` and `Truncated`, and is
 `#[non_exhaustive]`, as the refusal's fields are private. A minor version may add a reason; a caller
 that matches every reason keeps a default arm. An index inside a character answers the
-start of the character it falls in. A refusal holds nothing of the octets, so its message and its
-`Debug` are safe to log.
+start of the character it falls in. A refusal holds nothing of the octets, so its message, which
+states the reason, the index and, but for `INVALID_START`, the length of the maximal subpart, and
+its `Debug` are safe to log.
 
 ## Conformance
 
@@ -189,9 +191,12 @@ across every port at once, from an issue at the hub. The policy is the hub's
 
 ## Origin
 
-Written for the project from the hub's contract and its conformance suite, and from what Rust's own
-standard library answers. The Java and the TypeScript ports were read for the names of their
-surface, after this one passed the suite.
+Written for [TSON](https://tson.io) (Typed Schema Object Notation), whose texts are bounded in code
+points and UTF-8 octets. The TSON implementations for Java and TypeScript prepared the family of
+ltr8 libraries, and this port was written from the hub's contract and its conformance suite, and
+from what Rust's own standard library answers. The Java and the TypeScript ports were read for the
+names of their surface, after this one passed the suite. It knows nothing of TSON and is useful
+without it.
 
 ## Licence
 

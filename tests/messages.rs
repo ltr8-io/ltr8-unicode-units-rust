@@ -12,17 +12,17 @@ fn a_refusal_of_octets_says_what_and_where() {
         ),
         (
             &[0x61, 0xE2, 0x82, 0x41],
-            "the octets are not UTF-8: INVALID_CONTINUATION at octet 1",
+            "the octets are not UTF-8: INVALID_CONTINUATION at octet 1, a maximal subpart of length 2",
             "Utf8Error { reason: InvalidContinuation, index: 1, subpart_len: 2 }",
         ),
         (
             &[0xC3, 0xA9, 0xF0, 0x9F],
-            "the octets are not UTF-8: TRUNCATED at octet 2",
+            "the octets are not UTF-8: TRUNCATED at octet 2, a maximal subpart of length 2",
             "Utf8Error { reason: Truncated, index: 2, subpart_len: 2 }",
         ),
         (
             &[0xED, 0xA0, 0x80],
-            "the octets are not UTF-8: INVALID_CONTINUATION at octet 0",
+            "the octets are not UTF-8: INVALID_CONTINUATION at octet 0, a maximal subpart of length 1",
             "Utf8Error { reason: InvalidContinuation, index: 0, subpart_len: 1 }",
         ),
     ];
