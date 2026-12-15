@@ -1,13 +1,15 @@
 //! What the library allocates, counted, and the most it holds at once. A count, a bound, an index
 //! and a refusal allocate nothing; a quotation, an escape and a name allocate once, a `String` of
-//! exactly the size they keep. This test counts the allocations of the process, so it stands alone
-//! in its own file, and it is the one place that holds `unsafe`: the allocator of the standard
-//! library is wrapped to count.
+//! exactly the size they keep. The allocator counts the allocations of the thread that is inside
+//! `count` and no other, so that the test harness's own threads, which allocate as they please, are
+//! not in a count. It is the one place that holds `unsafe`: the allocator of the standard library
+//! is wrapped to count.
 
 #![allow(unsafe_code)]
 
 use std::alloc::{GlobalAlloc, Layout, System};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::cell::Cell;
+use std::sync::atomic::Ordering;
 
 use ltr8_unicode_units::{
     code_point_index, code_point_index_of_utf16, code_point_length, code_point_name, decode_utf8,
@@ -18,29 +20,66 @@ use ltr8_unicode_units::{
 
 struct Counting;
 
-static ALLOCATIONS: AtomicUsize = AtomicUsize::new(0);
-static LIVE: AtomicUsize = AtomicUsize::new(0);
-static PEAK: AtomicUsize = AtomicUsize::new(0);
+/// What one thread has counted. Every cell is a `const` initializer, which needs no lazy set-up and
+/// so allocates nothing, which an allocator may not do, and each thread has its own, so that a
+/// test that runs beside another is not in its count.
+struct Tally {
+    /// Whether this thread is inside `count`.
+    here: Cell<bool>,
+    allocations: Cell<usize>,
+    /// What the thread holds from where it began. A block made before a count and freed in it takes
+    /// it below the start, which is why it is signed.
+    live: Cell<isize>,
+    peak: Cell<isize>,
+}
+
+thread_local! {
+    static TALLY: Tally = const {
+        Tally {
+            here: Cell::new(false),
+            allocations: Cell::new(0),
+            live: Cell::new(0),
+            peak: Cell::new(0),
+        }
+    };
+}
+
+/// Runs `then` on the thread's tally if the thread is inside `count`. A thread that is ending has
+/// no tally, and is not counted.
+fn counted(then: impl FnOnce(&Tally)) {
+    let _ = TALLY.try_with(|tally| {
+        if tally.here.get() {
+            then(tally);
+        }
+    });
+}
 
 fn grow(by: usize) {
-    let live = LIVE.fetch_add(by, Ordering::SeqCst) + by;
-    PEAK.fetch_max(live, Ordering::SeqCst);
+    counted(|tally| {
+        let live = tally.live.get() + by as isize;
+        tally.live.set(live);
+        tally.peak.set(tally.peak.get().max(live));
+    });
+}
+
+fn shrink(by: usize) {
+    counted(|tally| tally.live.set(tally.live.get() - by as isize));
 }
 
 // SAFETY: every call is passed on to the system allocator unchanged.
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        ALLOCATIONS.fetch_add(1, Ordering::SeqCst);
+        counted(|tally| tally.allocations.set(tally.allocations.get() + 1));
         grow(layout.size());
         unsafe { System.alloc(layout) }
     }
     unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
-        LIVE.fetch_sub(layout.size(), Ordering::SeqCst);
+        shrink(layout.size());
         unsafe { System.dealloc(pointer, layout) }
     }
     unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, size: usize) -> *mut u8 {
-        ALLOCATIONS.fetch_add(1, Ordering::SeqCst);
-        LIVE.fetch_sub(layout.size(), Ordering::SeqCst);
+        counted(|tally| tally.allocations.set(tally.allocations.get() + 1));
+        shrink(layout.size());
         grow(size);
         unsafe { System.realloc(pointer, layout, size) }
     }
@@ -49,20 +88,23 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static COUNTING: Counting = Counting;
 
-/// The allocations that `work` makes, and the most it held at once above what was held before.
+/// The allocations that `work` makes on this thread, and the most it held at once above what was
+/// held before.
 fn count<R>(work: impl FnOnce() -> R) -> (R, usize, usize) {
-    let before = ALLOCATIONS.load(Ordering::SeqCst);
-    let held = LIVE.load(Ordering::SeqCst);
-    PEAK.store(held, Ordering::SeqCst);
+    TALLY.with(|tally| {
+        tally.allocations.set(0);
+        tally.live.set(0);
+        tally.peak.set(0);
+        tally.here.set(true);
+    });
     let result = work();
-    (
-        result,
-        ALLOCATIONS.load(Ordering::SeqCst) - before,
-        PEAK.load(Ordering::SeqCst) - held,
-    )
+    let (allocations, peak) = TALLY.with(|tally| {
+        tally.here.set(false);
+        (tally.allocations.get(), tally.peak.get() as usize)
+    });
+    (result, allocations, peak)
 }
 
-/// One test alone: the test harness runs others at once, and they would be counted.
 #[test]
 fn what_the_library_allocates_is_counted() {
     let long = vec![b'a'; 10_000];
@@ -164,4 +206,40 @@ fn what_the_library_allocates_is_counted() {
         (true, 0),
         "a refusal makes none"
     );
+}
+
+/// An allocation on another thread, inside the window, is no part of the count: the harness's own
+/// threads allocate while a test runs. The worker is made before the window and waits on flags,
+/// which allocate nothing, so that only its work is in the window.
+#[test]
+fn an_allocation_on_another_thread_is_not_counted() {
+    use std::hint::{black_box, spin_loop};
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+
+    let go = Arc::new(AtomicBool::new(false));
+    let done = Arc::new(AtomicBool::new(false));
+    let worker = {
+        let (go, done) = (go.clone(), done.clone());
+        std::thread::spawn(move || {
+            while !go.load(Ordering::SeqCst) {
+                spin_loop();
+            }
+            for _ in 0..100 {
+                black_box(Vec::<u8>::with_capacity(4096));
+            }
+            done.store(true, Ordering::SeqCst);
+        })
+    };
+    let (_, allocations, peak) = count(|| {
+        go.store(true, Ordering::SeqCst);
+        while !done.load(Ordering::SeqCst) {
+            spin_loop();
+        }
+    });
+    worker.join().unwrap();
+    assert_eq!((allocations, peak), (0, 0));
+    // The same allocation on the counting thread is counted, so the test could fail.
+    let (_, allocations, peak) = count(|| black_box(Vec::<u8>::with_capacity(4096)));
+    assert_eq!((allocations, peak), (1, 4096));
 }
