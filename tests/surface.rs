@@ -172,8 +172,15 @@ fn the_crate_depends_on_nothing_and_holds_no_unsafe() {
     let first = lock.find("name = \"ltr8-unicode-units\"").unwrap();
     let block = &lock[first..];
     let block = &block[..block.find("\n\n").unwrap_or(block.len())];
+    // The lock holds the manifest's version, whatever it is, and the one dependency.
+    let version = manifest
+        .lines()
+        .find_map(|line| line.strip_prefix("version = "))
+        .expect("the manifest's version");
     assert_eq!(
         block,
-        "name = \"ltr8-unicode-units\"\nversion = \"1.0.0\"\ndependencies = [\n \"serde_json\",\n]"
+        format!(
+            "name = \"ltr8-unicode-units\"\nversion = {version}\ndependencies = [\n \"serde_json\",\n]"
+        )
     );
 }
