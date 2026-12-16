@@ -53,6 +53,23 @@ jobs:
       - name: Build without the standard library
         run: cargo build --locked --target thumbv7m-none-eabi
 
+      # An rlib is not checked for an allocator, so a staticlib is linked that has none.
+      - name: Build without an allocator
+        run: >-
+          cargo build --locked --target thumbv7m-none-eabi --no-default-features
+          && ./scripts/test-no-alloc.sh
+
+      - name: Lint without the alloc feature
+        run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+
+      - name: Documentation without the alloc feature
+        run: cargo doc --locked --no-deps --no-default-features
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+      - name: Test without the alloc feature
+        run: cargo test --locked --no-default-features
+
       - name: Test on the oldest dependency
         run: ./scripts/test-lowest.sh
 

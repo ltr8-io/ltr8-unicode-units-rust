@@ -153,10 +153,10 @@ impl core::error::Error for Utf8Error {}
 /// One that the library gives is matched, which compiles:
 ///
 /// ```
-/// use ltr8_unicode_units::{code_point_name, OutOfRange};
+/// use ltr8_unicode_units::{OutOfRange, utf8_index};
 ///
-/// let refused: OutOfRange = code_point_name(0x11_0000).unwrap_err();
-/// assert_eq!(refused, code_point_name(u32::MAX).unwrap_err());
+/// let refused: OutOfRange = utf8_index("abc", 4).unwrap_err();
+/// assert_eq!(refused, utf8_index("abc", usize::MAX).unwrap_err());
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct OutOfRange {

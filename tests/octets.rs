@@ -8,11 +8,15 @@
 mod second_reading;
 
 use ltr8_unicode_units::{
-    Utf8Reason, code_point_index, code_point_length, decode_utf8, escape,
-    is_longer_than_code_points, is_longer_than_code_points_bytes, is_shorter_than_code_points,
-    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_length,
+    Utf8Reason, code_point_index, code_point_length, decode_utf8, is_longer_than_code_points,
+    is_longer_than_code_points_bytes, is_shorter_than_code_points,
+    is_shorter_than_code_points_bytes, utf8_index, utf16_length,
 };
-use second_reading::{Kind, first_fault, read, text_of, utf16};
+#[cfg(feature = "alloc")]
+use ltr8_unicode_units::{escape, quote};
+#[cfg(feature = "alloc")]
+use second_reading::text_of;
+use second_reading::{Kind, first_fault, read, utf16};
 
 /// What every question about the octets answers, held to the second reading. `heavy` adds the
 /// questions that make a `String`, and the conversions of every index.
@@ -81,17 +85,20 @@ fn check(octets: &[u8], heavy: bool) {
     if !heavy {
         return;
     }
-    let points = text_of(&elements);
-    assert_eq!(
-        escape(octets),
-        second_reading::escape(&points),
-        "{octets:02X?}"
-    );
-    assert_eq!(
-        quote(octets),
-        second_reading::quote(&points),
-        "{octets:02X?}"
-    );
+    #[cfg(feature = "alloc")]
+    {
+        let points = text_of(&elements);
+        assert_eq!(
+            escape(octets),
+            second_reading::escape(&points),
+            "{octets:02X?}"
+        );
+        assert_eq!(
+            quote(octets),
+            second_reading::quote(&points),
+            "{octets:02X?}"
+        );
+    }
     for (index, element) in elements.iter().enumerate() {
         assert_eq!(utf8_index(octets, index), Ok(element.start));
         for inside in element.start..element.start + element.len {
@@ -197,6 +204,7 @@ fn a_fault_after_characters_of_each_width_is_read_where_it_stands() {
     }
 }
 
+#[cfg(feature = "alloc")]
 #[test]
 fn every_code_point_is_counted_escaped_and_quoted_as_the_second_reading_does() {
     let mut buffer = [0u8; 4];

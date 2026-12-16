@@ -5,10 +5,12 @@ use std::panic::{RefUnwindSafe, UnwindSafe};
 
 use ltr8_unicode_units::{
     OutOfRange, Utf8Error, Utf8Reason, code_point_index, code_point_index_of_utf16,
-    code_point_length, code_point_name, decode_utf8, escape, is_longer_than_code_points,
-    is_longer_than_code_points_bytes, is_shorter_than_code_points,
-    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index, utf16_length,
+    code_point_length, decode_utf8, is_longer_than_code_points, is_longer_than_code_points_bytes,
+    is_shorter_than_code_points, is_shorter_than_code_points_bytes, utf8_index, utf16_index,
+    utf16_length,
 };
+#[cfg(feature = "alloc")]
+use ltr8_unicode_units::{code_point_name, escape, quote};
 
 fn plain<T: Copy + Eq + core::hash::Hash + core::fmt::Debug + Send + Sync + Unpin>() {}
 fn unwinds<T: UnwindSafe + RefUnwindSafe>() {}
@@ -45,9 +47,12 @@ fn each_function_has_the_signature_the_surface_lists() {
     let _: fn(&str, usize) -> bool = is_shorter_than_code_points;
     let _: fn(&[u8], usize) -> bool = is_shorter_than_code_points_bytes;
     let _: for<'a> fn(&'a [u8]) -> Result<&'a str, Utf8Error> = decode_utf8;
-    let _: fn(&str) -> alloc_string::String = quote::<str>;
-    let _: fn(&[u8]) -> alloc_string::String = escape::<[u8]>;
-    let _: fn(u32) -> Result<alloc_string::String, OutOfRange> = code_point_name;
+    #[cfg(feature = "alloc")]
+    {
+        let _: fn(&str) -> alloc_string::String = quote::<str>;
+        let _: fn(&[u8]) -> alloc_string::String = escape::<[u8]>;
+        let _: fn(u32) -> Result<alloc_string::String, OutOfRange> = code_point_name;
+    }
     let _: fn(&str, usize) -> Result<usize, OutOfRange> = utf16_index;
     let _: fn(&str, usize) -> Result<usize, OutOfRange> = code_point_index_of_utf16;
     let _: fn(&[u8], usize) -> Result<usize, OutOfRange> = utf8_index::<[u8]>;
@@ -67,6 +72,7 @@ fn each_function_has_the_signature_the_surface_lists() {
     assert!(is_shorter_than_code_points(&text[..], 3));
 }
 
+#[cfg(feature = "alloc")]
 mod alloc_string {
     pub use std::string::String;
 }
@@ -154,8 +160,16 @@ fn the_crate_depends_on_nothing_and_holds_no_unsafe() {
     let lib = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/lib.rs")).unwrap();
     assert!(lib.lines().any(|line| line == "#![forbid(unsafe_code)]"));
     assert!(lib.lines().any(|line| line == "#![no_std]"));
-    // `alloc` is the one crate beside `core`, for the `String` of a quotation.
-    assert!(lib.lines().any(|line| line == "extern crate alloc;"));
+    // `alloc` is the one crate beside `core`, for the `String` of a quotation, and only where the
+    // `alloc` feature, which is on by default, asks for it.
+    let lines: Vec<&str> = lib.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| *line == "extern crate alloc;")
+        .unwrap();
+    assert_eq!(lines[at - 1], "#[cfg(feature = \"alloc\")]");
+    assert!(manifest.contains("[features]\ndefault = [\"alloc\"]\n"));
+    assert!(manifest.lines().any(|line| line == "alloc = []"));
     assert!(!lib.lines().any(|line| line.starts_with("extern crate std")));
     // No file of the library holds the word, outside a comment.
     for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap() {

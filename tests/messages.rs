@@ -1,6 +1,8 @@
 //! What a refusal says, whole, and that it holds nothing of the text.
 
-use ltr8_unicode_units::{OutOfRange, Utf8Reason, code_point_name, decode_utf8, utf8_index};
+#[cfg(feature = "alloc")]
+use ltr8_unicode_units::code_point_name;
+use ltr8_unicode_units::{OutOfRange, Utf8Reason, decode_utf8, utf8_index};
 
 #[test]
 fn a_refusal_of_octets_says_what_and_where() {
@@ -60,7 +62,9 @@ fn a_value_out_of_range_says_so_and_holds_nothing() {
         "the index or the value is out of range"
     );
     assert_eq!(format!("{refused:?}"), "OutOfRange { _private: () }");
+    #[cfg(feature = "alloc")]
     assert_eq!(code_point_name(0x11_0000), Err(refused));
+    #[cfg(feature = "alloc")]
     for value in [
         0x11_0001,
         0x7FFF_FFFF,

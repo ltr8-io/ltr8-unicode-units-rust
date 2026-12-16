@@ -3,6 +3,9 @@
 //! Where the host answers a question exactly, the library exports nothing, and the reader asks the
 //! host's own expression beside the library's.
 
+// Quoting needs the `alloc` feature, and every case of the suite is asked.
+#![cfg(feature = "alloc")]
+
 mod suite;
 
 use std::collections::BTreeMap;

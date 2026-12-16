@@ -14,10 +14,12 @@ mod second_reading;
 
 use std::process::Command;
 
+#[cfg(feature = "alloc")]
+use ltr8_unicode_units::quote;
 use ltr8_unicode_units::{
     code_point_index, code_point_index_of_utf16, decode_utf8, is_longer_than_code_points,
     is_longer_than_code_points_bytes, is_shorter_than_code_points,
-    is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index,
+    is_shorter_than_code_points_bytes, utf8_index, utf16_index,
 };
 use second_reading::read;
 
@@ -248,6 +250,7 @@ fn a_length_that_settles_a_bound_reads_nothing() {
     });
 }
 
+#[cfg(feature = "alloc")]
 #[test]
 fn a_quotation_reads_forty_code_points_and_three_octets_more() {
     in_a_child(

@@ -5,6 +5,9 @@
 //! runs with `--check`), and `scripts/check-escapes.py` holds it to the General_Category of the
 //! Unicode that the runner's Python has.
 
+// What these test is made by the `alloc` feature.
+#![cfg(feature = "alloc")]
+
 mod second_reading;
 
 use ltr8_unicode_units::{escape, quote};

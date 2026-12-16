@@ -48,6 +48,9 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 cargo build --locked --target thumbv7m-none-eabi    # a target with no standard library
+cargo build --locked --target thumbv7m-none-eabi --no-default-features
+cargo test --locked --no-default-features    # what is left without `alloc`
+./scripts/test-no-alloc.sh    # a staticlib with no global allocator, and the control that fails
 ./scripts/test-lowest.sh    # the tests, on the oldest serde_json that Cargo.toml admits
 ./scripts/test-planted.sh   # the suite's reader fails on wrong answers planted in a copy
 HUB=.references/hubs/ltr8-unicode-units/conformance
@@ -112,8 +115,9 @@ stops new dependents and deletes nothing. So the owner approves before it is pub
 ## Conventions
 
 - No runtime dependency, and `serde_json` the only dev-dependency, at 1.0.30, the oldest that is
-  tested (`scripts/test-lowest.sh`). `#![no_std]` with `alloc` for the one `String`, and no unsafe
-  code in the library, which `src/lib.rs` forbids by a line a test requires
+  tested (`scripts/test-lowest.sh`). `#![no_std]`, with `alloc` for the `String` of `quote`,
+  `escape` and `code_point_name`, behind the `alloc` feature (on by default), and no unsafe code in
+  the library, which `src/lib.rs` forbids by a line a test requires
   (`the_crate_depends_on_nothing_and_holds_no_unsafe`). `Cargo.toml` denies it elsewhere, and
   `tests/allocations.rs` and `tests/reads.rs` alone allow it, for an allocator that counts and for
   memory that faults.
@@ -190,3 +194,11 @@ Each is easy to break silently; the test that holds it is named.
   every public type is plain data (`each_type_is_plain_data`, `each_size_is_small`).
 - **The library has no dependency and needs no standard library**
   (`the_crate_depends_on_nothing_and_holds_no_unsafe`): CI builds for `thumbv7m-none-eabi`.
+- **With `default-features = false` the library needs no allocator.** The `alloc` feature holds
+  `quote`, `escape`, `code_point_name`, the table of escapes and `extern crate alloc`, and nothing
+  else (`the_crate_depends_on_nothing_and_holds_no_unsafe` holds the gate on the line). A build of
+  the library alone cannot show it, for an `rlib` is not checked for an allocator, so
+  `scripts/test-no-alloc.sh` links a `no_std` staticlib that calls `code_point_length`, and builds
+  the same program with the default features to see it fail for want of an allocator. A new
+  function that returns an owned value goes behind the feature, and its tests with it
+  (`#[cfg(feature = "alloc")]`), and a function that does not never does.

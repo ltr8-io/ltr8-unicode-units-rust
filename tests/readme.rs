@@ -1,6 +1,9 @@
 //! The figures the README states are the ones the tests assert: a count that the hub's reader
 //! asserts, and the sizes that the allocation test measures.
 
+// What these test is made by the `alloc` feature.
+#![cfg(feature = "alloc")]
+
 use ltr8_unicode_units::{code_point_name, escape, quote};
 
 fn readme() -> String {
