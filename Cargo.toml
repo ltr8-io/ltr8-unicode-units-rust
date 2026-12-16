@@ -1,6 +1,6 @@
 [package]
 name = "ltr8-unicode-units"
-version = "1.0.1-dev.0"
+version = "1.0.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Unicode's units for Rust: count and judge text in code points, UTF-8 octets and UTF-16 units, and quote text for a caller's message"
