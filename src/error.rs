@@ -69,7 +69,7 @@ impl fmt::Display for Utf8Reason {
 ///
 /// It holds nothing of the octets, so its message, which states the reason, the index and, but
 /// for `INVALID_START`, whose subpart is always one octet, the length, and its `Debug` are safe to
-/// log. A caller who wants to show the octets calls [`quote`](crate::quote) on them.
+/// log. A caller who wants to show the octets calls `quote` on them.
 ///
 /// A program cannot make one, which a `compile_fail` doctest holds:
 ///
@@ -153,10 +153,10 @@ impl core::error::Error for Utf8Error {}
 /// One that the library gives is matched, which compiles:
 ///
 /// ```
-/// use ltr8_unicode_units::{code_point_name, OutOfRange};
+/// use ltr8_unicode_units::{OutOfRange, utf8_index};
 ///
-/// let refused: OutOfRange = code_point_name(0x11_0000).unwrap_err();
-/// assert_eq!(refused, code_point_name(u32::MAX).unwrap_err());
+/// let refused: OutOfRange = utf8_index("abc", 4).unwrap_err();
+/// assert_eq!(refused, utf8_index("abc", usize::MAX).unwrap_err());
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct OutOfRange {

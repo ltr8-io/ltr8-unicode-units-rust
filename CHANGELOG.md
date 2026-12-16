@@ -5,6 +5,12 @@ every port.
 
 ## Unreleased
 
+- Added: the `alloc` feature, on by default, which holds `quote`, `escape` and `code_point_name`,
+  the three functions that return a `String`, and the `alloc` crate they need
+  (ltr8-io/ltr8-unicode-units#30). A program with no global allocator takes the library with
+  `default-features = false` and keeps every count, bound, decode and index conversion. A
+  dependent that sets nothing builds and answers as it did.
+
 ## 1.0.0 - 2026-12-15
 
 The first release.

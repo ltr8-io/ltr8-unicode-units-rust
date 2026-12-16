@@ -8,8 +8,9 @@ is [ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). 
 the ltr8 libraries is published at https://ltr8.io.
 
 The library holds no Unicode data that changes between versions, so it answers alike on every Rust
-and moves to no new version of Unicode. It is `no_std`, with `alloc` for the one `String` of a
-quotation, has no dependency, and holds no `unsafe`.
+and moves to no new version of Unicode. It is `no_std`, has no dependency, and holds no `unsafe`.
+Only the three functions that return a `String` need `alloc`, behind a feature that is on by
+default.
 
 ## Requirements
 
@@ -25,6 +26,27 @@ Or in `Cargo.toml`:
 [dependencies]
 ltr8-unicode-units = "1.0"
 ```
+
+### Features
+
+| Feature | Default | What it holds |
+|---|---|---|
+| `alloc` | on | `quote`, `escape` and `code_point_name`, which return a `String`, and the crate `alloc` they need |
+
+The library is `no_std`. With the default features it links `alloc`, so a `no_std` program that
+depends on it needs a global allocator. A program that counts, bounds, decodes and converts indexes
+needs none, and takes the library without the feature:
+
+```toml
+[dependencies]
+ltr8-unicode-units = { version = "1.0", default-features = false }
+```
+
+Then `quote`, `escape` and `code_point_name` are not there, and every other function answers as it
+does with the feature. A dependent that sets nothing builds as it did. A library that depends on
+this one and wants to stay free of an allocator should set `default-features = false` and offer its
+own `alloc` feature that turns this one on, so that Cargo's union of features does not turn it on
+for a dependent that never asked.
 
 ## A first look
 

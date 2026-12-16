@@ -13,6 +13,17 @@ keywords = ["unicode", "utf8", "utf16", "code-point", "quote"]
 categories = ["text-processing", "encoding", "no-std"]
 include = ["/src/", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/README.md"]
 
+[features]
+default = ["alloc"]
+# `quote`, `escape` and `code_point_name`, which return a `String`. Without it the crate needs no
+# global allocator.
+alloc = []
+
+# It times `quote` and `escape`.
+[[example]]
+name = "dearest"
+required-features = ["alloc"]
+
 [dev-dependencies]
 # Reads the hub's conformance suite.
 serde_json = "1.0.30"

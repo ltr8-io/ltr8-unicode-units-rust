@@ -3,3 +3,5 @@
 /target/
 .claude/settings.local.json
 .references/
+/tests/no-alloc/target/
+/tests/no-alloc/Cargo.lock

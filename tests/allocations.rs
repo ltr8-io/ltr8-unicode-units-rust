@@ -5,6 +5,8 @@
 //! not in a count. It is the one place that holds `unsafe`: the allocator of the standard library
 //! is wrapped to count.
 
+// What these test is made by the `alloc` feature.
+#![cfg(feature = "alloc")]
 #![allow(unsafe_code)]
 
 use std::alloc::{GlobalAlloc, Layout, System};
