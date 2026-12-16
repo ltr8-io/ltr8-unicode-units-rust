@@ -102,6 +102,7 @@ fn written(octets: &[u8], before: &str, after: &str) -> String {
 /// assert_eq!(escape("a\"\u{0}\u{E0020}"), "a\\u0022\\u0000\\u{E0020}");
 /// ```
 #[must_use]
+#[cfg_attr(docsrs, doc(cfg(feature = "alloc")))]
 pub fn escape<T: AsRef<[u8]> + ?Sized>(text: &T) -> String {
     written(text.as_ref(), "", "")
 }
@@ -123,6 +124,7 @@ pub fn escape<T: AsRef<[u8]> + ?Sized>(text: &T) -> String {
 /// assert_eq!(quote(&[b'x'; 41]), format!("\"{}...\"", "x".repeat(40)));
 /// ```
 #[must_use]
+#[cfg_attr(docsrs, doc(cfg(feature = "alloc")))]
 pub fn quote<T: AsRef<[u8]> + ?Sized>(text: &T) -> String {
     let octets = text.as_ref();
     let shown = walk(octets, SHOWN).end;
@@ -144,6 +146,7 @@ pub fn quote<T: AsRef<[u8]> + ?Sized>(text: &T) -> String {
 /// # Errors
 ///
 /// [`OutOfRange`] for a value past U+10FFFF.
+#[cfg_attr(docsrs, doc(cfg(feature = "alloc")))]
 pub fn code_point_name(code_point: u32) -> Result<String, OutOfRange> {
     if code_point > 0x10_FFFF {
         return Err(OutOfRange::new());

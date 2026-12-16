@@ -6,8 +6,8 @@
 //!   `str`, and their `_bytes` forms those of octets.
 //! - [`decode_utf8`] makes the text octets encode, or says why they are no UTF-8 by a
 //!   [`Utf8Error`], with its [`Utf8Reason`], index and maximal subpart.
-//! - `quote` and `escape` write a text for a caller's message, by one frozen set of escapes,
-//!   and `code_point_name` writes a code point's name.
+//! - [`quote`] and [`escape`] write a text for a caller's message, by one frozen set of escapes,
+//!   and [`code_point_name`] writes a code point's name.
 //! - [`utf16_index`], [`code_point_index_of_utf16`], [`utf8_index`] and [`code_point_index`]
 //!   convert an index between the units.
 //!
@@ -16,7 +16,7 @@
 //! point for each maximal subpart, as Unicode section 3.9 writes one U+FFFD for each. The library
 //! holds no Unicode data that changes between versions, and has no dependency.
 //!
-//! The library is `no_std`. `quote`, `escape` and `code_point_name` return a `String`, and
+//! The library is `no_std`. [`quote`], [`escape`] and [`code_point_name`] return a `String`, and
 //! are behind the `alloc` feature, which is on by default. A program with no global allocator takes
 //! the library with `default-features = false`, and every other function is there and answers as it
 //! does with the feature.
@@ -29,7 +29,7 @@
 //! ```
 //! use ltr8_unicode_units::{code_point_length, decode_utf8};
 //! # #[cfg(feature = "alloc")]
-//! # use ltr8_unicode_units::quote;
+//! use ltr8_unicode_units::quote;
 //!
 //! let octets = [0x68, 0xC3, 0xA9, 0xE2, 0x82];
 //! assert_eq!(code_point_length(&octets), 3);
@@ -41,6 +41,9 @@
 
 #![no_std]
 #![forbid(unsafe_code)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+// The links to the functions of the `alloc` feature have no target without it.
+#![cfg_attr(not(feature = "alloc"), allow(rustdoc::broken_intra_doc_links))]
 
 #[cfg(feature = "alloc")]
 extern crate alloc;

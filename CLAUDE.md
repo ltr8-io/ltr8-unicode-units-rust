@@ -115,9 +115,9 @@ stops new dependents and deletes nothing. So the owner approves before it is pub
 ## Conventions
 
 - No runtime dependency, and `serde_json` the only dev-dependency, at 1.0.30, the oldest that is
-  tested (`scripts/test-lowest.sh`). `#![no_std]`, with `alloc` for the one `String` behind the
-  `alloc` feature (on by default), and no unsafe code in the library, which `src/lib.rs` forbids by
-  a line a test requires
+  tested (`scripts/test-lowest.sh`). `#![no_std]`, with `alloc` for the `String` of `quote`,
+  `escape` and `code_point_name`, behind the `alloc` feature (on by default), and no unsafe code in
+  the library, which `src/lib.rs` forbids by a line a test requires
   (`the_crate_depends_on_nothing_and_holds_no_unsafe`). `Cargo.toml` denies it elsewhere, and
   `tests/allocations.rs` and `tests/reads.rs` alone allow it, for an allocator that counts and for
   memory that faults.

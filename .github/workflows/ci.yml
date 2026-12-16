@@ -59,6 +59,14 @@ jobs:
           cargo build --locked --target thumbv7m-none-eabi --no-default-features
           && ./scripts/test-no-alloc.sh
 
+      - name: Lint without the alloc feature
+        run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+
+      - name: Documentation without the alloc feature
+        run: cargo doc --locked --no-deps --no-default-features
+        env:
+          RUSTDOCFLAGS: -D warnings
+
       - name: Test without the alloc feature
         run: cargo test --locked --no-default-features
 

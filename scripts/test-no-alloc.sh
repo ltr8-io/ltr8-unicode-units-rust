@@ -14,6 +14,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../tests/no-alloc"
 
 TARGET="${1:-thumbv7m-none-eabi}"
 
+# Not --locked: the scratch crate has no external dependency, so its lock holds only the library's
+# version, which a release changes, and it is not committed.
+
 cargo build --target "$TARGET"
 
 # The same program, asking for the default features, needs an allocator and says so.
