@@ -190,9 +190,9 @@ that the library is tested on a change to the suite before the pin moves.
 ## Issues and contributions
 
 This repository is the Rust port of the ltr8-unicode-units project, whose hub is
-[ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The same version number
-means the same behaviour in each port. The documentation of the ltr8 libraries is published at
-https://ltr8.io.
+[ltr8-io/ltr8-unicode-units](https://github.com/ltr8-io/ltr8-unicode-units). The ports agree on
+`MAJOR.MINOR`, and the patch is each port's own. The documentation of the ltr8 libraries is
+published at https://ltr8.io.
 
 A problem with this library is reported at the hub's
 [issues](https://github.com/ltr8-io/ltr8-unicode-units/issues); this repository takes no issues.

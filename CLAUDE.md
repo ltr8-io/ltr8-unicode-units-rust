@@ -32,7 +32,7 @@ Rules that are the project's:
 - **A change starts from an issue at the hub**, which a commit and a pull request name as
   `Refs ltr8-io/ltr8-unicode-units#N` and never close. No pull request is taken from outside the
   project (`CONTRIBUTING.md`).
-- **The version is the project's**, the same in every port. 1.0.0 was released on
+- **The ports agree on `MAJOR.MINOR`, and the patch is this port's own.** 1.0.0 was released on
   2026-12-15, and `Cargo.toml` on `main` holds the next development version, `1.0.1-dev.0`. A
   release version is set only when the owner agrees it.
 - **No runtime dependency.** Every other ltr8 library comes to depend on this one.
