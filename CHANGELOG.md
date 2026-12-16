@@ -3,7 +3,7 @@
 What each version of `ltr8-unicode-units` changed. Its `MAJOR.MINOR` is the project's, the same in
 every port; its patch is this port's own.
 
-## Unreleased
+## 1.0.1 - 2026-12-16
 
 - Added: the `alloc` feature, on by default, which holds `quote`, `escape` and `code_point_name`,
   the three functions that return a `String`, and the `alloc` crate they need
