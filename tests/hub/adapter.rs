@@ -9,7 +9,6 @@ use ltr8_unicode_units::{
     is_longer_than_code_points_bytes, is_shorter_than_code_points,
     is_shorter_than_code_points_bytes, quote, utf8_index, utf16_index, utf16_length,
 };
-use std::any::type_name;
 
 use serde_json::{Value, json};
 
@@ -192,8 +191,7 @@ fn code_points() -> Box<dyn Asks> {
     f.reads
         .push(asks!(read_octets, count_fields => |f, t| code_point_length(t).sure()));
     f.reads.push(
-        asks!(read_str, count_fields => |f, t| str::chars(t).count().sure())
-            .of_host(type_name::<str>()),
+        asks!(read_str, count_fields => |f, t| str::chars(t).count().sure()).of_host::<str>(),
     );
     Box::new(f)
 }
@@ -207,9 +205,8 @@ fn utf16_units() -> Box<dyn Asks> {
 
 fn utf8_octets() -> Box<dyn Asks> {
     let mut f = count_format("utf8-octets");
-    f.reads.push(
-        asks!(read_str, count_fields => |f, t| str::len(t).sure()).of_host(type_name::<str>()),
-    );
+    f.reads
+        .push(asks!(read_str, count_fields => |f, t| str::len(t).sure()).of_host::<str>());
     Box::new(f)
 }
 
@@ -241,7 +238,7 @@ fn utf8_octets_more_than() -> Box<dyn Asks> {
     let mut f = bound_format("utf8-octets-more-than", "max");
     f.reads.push(
         asks!(read_str, whether_fields => |f, t| str::len(t).gt(&Asked::max(f)).sure())
-            .of_host(type_name::<str>()),
+            .of_host::<str>(),
     );
     Box::new(f)
 }
@@ -250,7 +247,7 @@ fn utf8_octets_fewer_than() -> Box<dyn Asks> {
     let mut f = bound_format("utf8-octets-fewer-than", "min");
     f.reads.push(
         asks!(read_str, whether_fields => |f, t| str::len(t).lt(&Asked::min(f)).sure())
-            .of_host(type_name::<str>()),
+            .of_host::<str>(),
     );
     Box::new(f)
 }

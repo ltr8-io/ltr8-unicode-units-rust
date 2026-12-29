@@ -3,6 +3,11 @@
 What each version of `ltr8-unicode-units` changed. Its `MAJOR.MINOR` is the project's, the same in
 every port; its patch is this port's own.
 
+## Unreleased
+
+- The tests read the hub's suite at version 3 of the case format, through the reader the Rust ports
+  share (Refs ltr8-io/ltr8-io-standards#99). The published crate is unchanged by it.
+
 ## 1.0.1 - 2026-12-16
 
 - Added: the `alloc` feature, on by default, which holds `quote`, `escape` and `code_point_name`,
