@@ -193,7 +193,7 @@ fn code_points() -> Box<dyn Asks> {
         .push(asks!(read_octets, count_fields => |f, t| code_point_length(t).sure()));
     f.reads.push(
         asks!(read_str, count_fields => |f, t| str::chars(t).count().sure())
-            .member_of(type_name::<str>()),
+            .of_host(type_name::<str>()),
     );
     Box::new(f)
 }
@@ -208,7 +208,7 @@ fn utf16_units() -> Box<dyn Asks> {
 fn utf8_octets() -> Box<dyn Asks> {
     let mut f = count_format("utf8-octets");
     f.reads.push(
-        asks!(read_str, count_fields => |f, t| str::len(t).sure()).member_of(type_name::<str>()),
+        asks!(read_str, count_fields => |f, t| str::len(t).sure()).of_host(type_name::<str>()),
     );
     Box::new(f)
 }
@@ -241,7 +241,7 @@ fn utf8_octets_more_than() -> Box<dyn Asks> {
     let mut f = bound_format("utf8-octets-more-than", "max");
     f.reads.push(
         asks!(read_str, whether_fields => |f, t| str::len(t).gt(&Asked::max(f)).sure())
-            .member_of(type_name::<str>()),
+            .of_host(type_name::<str>()),
     );
     Box::new(f)
 }
@@ -250,7 +250,7 @@ fn utf8_octets_fewer_than() -> Box<dyn Asks> {
     let mut f = bound_format("utf8-octets-fewer-than", "min");
     f.reads.push(
         asks!(read_str, whether_fields => |f, t| str::len(t).lt(&Asked::min(f)).sure())
-            .member_of(type_name::<str>()),
+            .of_host(type_name::<str>()),
     );
     Box::new(f)
 }
@@ -341,7 +341,10 @@ fn code_point_index_of_octet() -> Box<dyn Asks> {
 }
 
 fn code_point_name_format() -> Box<dyn Asks> {
-    let l = listing(&[("code_point", integer_shape)], &[("OUT_OF_RANGE", false)]);
+    // It names the code point its option states, and reads no text: the case's empty input is
+    // passed to no read, and its read is asked once, of no text.
+    let mut l = listing(&[("code_point", integer_shape)], &[("OUT_OF_RANGE", false)]);
+    l.reads_text = false;
     let mut f = text_format("code-point-name", l);
     f.reads
         .push(asks!(read_str, text_fields => |f, _t| code_point_name(f.code_point)));
