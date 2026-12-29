@@ -52,7 +52,6 @@ cargo build --locked --target thumbv7m-none-eabi --no-default-features
 cargo test --locked --no-default-features    # what is left without `alloc`
 ./scripts/test-no-alloc.sh    # a staticlib with no global allocator, and the control that fails
 ./scripts/test-lowest.sh    # the tests, on the oldest serde_json that Cargo.toml admits
-./scripts/test-planted.sh   # the suite's reader fails on wrong answers planted in a copy
 HUB=.references/hubs/ltr8-unicode-units/conformance
 python3 -I scripts/generate-escapes.py --check "$HUB/cases/README.md"
 python3 -I scripts/check-escapes.py "$HUB/tools"
@@ -62,9 +61,23 @@ CI runs the job on Rust 1.85, the oldest `Cargo.toml` admits, and on the newest 
 toolchain is named on the command line to run another: `cargo +1.85 test`. The suite is pinned by
 its commit in `scripts/fetch-references.sh`, and moving it is a change like any other. **A suite
 that is not fetched fails the tests**, and is never skipped. `LTR8_HUB_UNITS` names another checkout
-of the hub, so that the port is tested on a change to the suite before the pin moves.
-`scripts/test-planted.sh` copies the suite with wrong answers in it three times, and fails unless
-the reader fails and names each one.
+of the hub, so that the port is tested on a change to the suite before the pin moves; a checkout at
+another commit than the pin, or changed from its commit, is a fault and skips nothing.
+
+The suite's reader is `tests/reader/`, the reader of case format version 3 that every Rust port
+shares: its files are the same bytes in each, name no library, and are copied, never edited here
+alone. `tests/hub/adapter.rs` is this port's adapter, the one file of the reader that names the
+library, and `tests/hub/counts.rs` the figures of a run at the pin, which the run holds exactly;
+`LTR8_WRITE_COUNTS=<file> cargo test --test hub` writes them after a change. The test `hub` has a
+runner of its own, which runs every test or none: a filter, `--skip`, `--exact` and `--ignored` fail
+the run, so a filter is given to one target, as `cargo test --test octets <filter>`. Its tests plant
+wrong answers in the port's answers, in the README and, through the hub's own tool
+(`conformance/tools/ltr8cases.py plant`), in a copy of the suite, and fail unless the reader fails;
+and each hold of the reader, turned off by its name, is proved by a plant that passes only then
+(`each_hold_turned_off_lets_a_plant_pass`). The hub's tool runs on the Python that
+`LTR8_HUB_TOOLS_PYTHON` names, or `python3`, which must be 3.13 or later. A copy is made under the
+temporary directory, which `TMPDIR` names. The test `hub` quotes, so it needs the `alloc` feature,
+and takes about 30 seconds on two threads.
 
 `[profile.test]` is optimized, since the tests go through every short sequence of octets. Overflow
 checks stay on. **Time is measured, and no test holds a clock**: `cargo run --release --example
@@ -139,15 +152,14 @@ Each is easy to break silently; the test that holds it is named.
 
 - **Every case of the hub's suite runs and passes, but the 3,136 that the port declares it lacks**
   (`lone_surrogates`, `utf16_steps`, `first_lone_surrogate`, `negative_options`). Of the 4,539
-  cases of `octets`, 28 carry a negative option and are skipped, and 4,511 run. The counts are
-  asserted by family, by capability and in all, the README's sentence of them is built from the
-  reader's own figures, and so is the README's table of capabilities
-  (`the_port_answers_every_case`, `tests/readme.rs`). An option the reader does not know fails
-  (`a_case_of_an_option_not_known_fails`), a wrong answer of each kind is found
-  (`a_wrong_answer_fails`, `scripts/test-planted.sh`), an index past the end of its text is a fault
-  of the suite (`an_index_past_the_end_of_its_text_is_a_fault`), a suite not fetched fails
-  (`a_suite_that_is_not_fetched_fails`), and one of another version is refused by name
-  (`a_suite_of_another_version_is_refused_by_name`).
+  cases of `octets`, 28 carry a negative option and are skipped, and 4,511 run. The cases judged,
+  those each declaration skips, and each question asked are held exactly to `tests/hub/counts.rs`,
+  so a change of the pin changes them (`the_suite_passes`), and the README's table of capabilities
+  is held to its figures (`tests/readme.rs`). Each plant of the hub's tool is found
+  (`each_plant_of_the_hub_s_tool_fails`), and so is each hold of the reader turned off
+  (`each_hold_turned_off_lets_a_plant_pass`). An option the reader does not know, an unknown
+  member of a case, a README whose tables part from the adapter's listing, and a checkout at
+  another commit than the pin are each a fault of the run and never a skip (`tests/reader/`).
 - **A bound has a form of a `&str` and a form of octets**, as the Go's have two names. The `&str`
   forms, `is_longer_than_code_points` and `is_shorter_than_code_points`, count the octets that are
   no continuation, eight at a time, and validate nothing; the `_bytes` forms keep the scan of

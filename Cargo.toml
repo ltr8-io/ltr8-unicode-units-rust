@@ -28,6 +28,14 @@ required-features = ["alloc"]
 # Reads the hub's conformance suite.
 serde_json = "1.0.30"
 
+# The hub's suite has a runner of its own, which runs every test or none. It quotes, which needs
+# the `alloc` feature.
+[[test]]
+name = "hub"
+path = "tests/hub/main.rs"
+harness = false
+required-features = ["alloc"]
+
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]

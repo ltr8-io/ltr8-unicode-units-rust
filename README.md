@@ -113,7 +113,8 @@ its `Debug` are safe to log.
 ## Conformance
 
 The hub's conformance suite is asked of the library case by case, by `tests/hub`, at the commit that
-`scripts/fetch-references.sh` pins. The port declares that it lacks four capabilities, and the hub's
+`scripts/fetch-references.sh` pins, through the reader of case format version 3 that the Rust ports
+share (`tests/reader/`). The port declares that it lacks four capabilities, and the hub's
 `docs/differences.md` says why:
 
 | Declaration | Cases it marks | Why |
@@ -203,11 +204,12 @@ cargo test --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps
 cargo build --locked --target thumbv7m-none-eabi
 ./scripts/test-lowest.sh
-./scripts/test-planted.sh
 ```
 
-`CLAUDE.md` lists them with what each holds. `LTR8_HUB_UNITS` names another checkout of the hub, so
-that the library is tested on a change to the suite before the pin moves.
+`CLAUDE.md` lists them with what each holds. The suite's reader needs git, and Python 3.13 or later
+for the hub's tool: `python3`, or the one `LTR8_HUB_TOOLS_PYTHON` names. `LTR8_HUB_UNITS` names
+another checkout of the hub, so that the library is tested on a change to the suite before the pin
+moves.
 
 ## Issues and contributions
 
